@@ -4,7 +4,7 @@
 // when it appears and what a press does. The motion is in offer-text.js.
 
 (() => {
-const { OFFER_SPRING, commonRun, letters, lettersOf, roomAt, setWords } = window.offerMotion;
+const { OFFER_SPRING, commonRun, piece, roomAt } = window.offerMotion;
 
 const OFFER_EYE = 'M12 5C6.5 5 2.5 9.6 1 12c1.5 2.4 5.5 7 11 7s9.5-4.6 11-7c-1.5-2.4-5.5-7-11-7Zm0 3.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7Z';
 
@@ -53,7 +53,7 @@ window.createOfferButton = function createOfferButton(words) {
     const element = document.createElement('span');
     element.className = `words ${name}`;
     element.setAttribute('aria-hidden', 'true');
-    setWords(element, text);
+    element.textContent = text;
 
     return element;
   }
@@ -62,28 +62,37 @@ window.createOfferButton = function createOfferButton(words) {
   // YouTube's own is told to fill its box; here the stylesheet sizes it.
   eye.removeAttribute('style');
 
-  const mark = document.createElement('span');
-  mark.className = 'mark';
-  mark.append(eye, document.createElement('i'));
+  // YouTube's eye, our icon, and the way back: one place, one of them at a time.
+  const mark = button('mark', () => words.press(face === 'which' ? 'back' : 'words'));
+  const arrow = offerIcon('0 0 12 12', 'M10.5 6h-9M5.5 2 1.5 6l4 4', true);
+  eye.classList.add('eye');
+  arrow.classList.add('arrow');
+  mark.append(eye, document.createElement('i'), arrow);
 
   const text = {
     side: wordsIn('quiet', words.show || 'Undo'),
     label: wordsIn('', words.hide || words.ask),
     this: wordsIn('', words.about),
-    any: wordsIn('', 'anything'),
-    again: wordsIn('', '\u00a0again')
+    any: wordsIn('', 'anything')
   };
 
   const parts = {
-    side: button('side', () => words.press(face === 'ask' ? 'show' : face === 'which' ? 'back' : 'undo')),
+    side: button('side', () => words.press(face === 'ask' ? 'show' : 'undo')),
     main: button('main', () => words.press('words')),
     this: button('choice', () => words.press('this')),
     any: button('choice', () => words.press('any')),
     close: button('close', () => words.press('no'))
   };
 
+  // Drawn behind the words: the line beside Show, and the shape of a choice.
+  for (const part of [parts.side, parts.this, parts.any]) {
+    const behind = document.createElement('span');
+    behind.className = 'behind';
+    part.append(behind);
+  }
+
   parts.side.append(text.side);
-  parts.main.append(mark, text.label);
+  parts.main.append(text.label);
   parts.this.append(text.this);
   parts.any.append(text.any);
   parts.close.append(offerIcon('0 0 12 12', 'm3 3 6 6M9 3 3 9', true));
@@ -98,7 +107,7 @@ window.createOfferButton = function createOfferButton(words) {
   ghosts.className = 'ghosts';
   ghosts.setAttribute('aria-hidden', 'true');
   shell.append(sheet);
-  root.append(shell, parts.side, parts.main, parts.this, parts.any, text.again, parts.close, ghosts);
+  root.append(shell, parts.side, mark, parts.main, parts.this, parts.any, parts.close, ghosts);
 
   // The player also listens for clicks and keys: Space would pause the video.
   for (const type of ['click', 'dblclick', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchstart', 'touchend']) {
@@ -122,187 +131,199 @@ window.createOfferButton = function createOfferButton(words) {
     return { left: box.left - edge, right: box.right - edge };
   }
 
-  /** What is on screen now: its place, its letters and how visible they are. */
+  /** @param {Element} element @param {number} from @param {number} [to] */
+  function travel(element, from, to = 0) {
+    if (Math.abs(from - to) > 0.1) element.animate({ transform: [`translateX(${from}px)`, `translateX(${to}px)`] }, { ...OFFER_SPRING, fill: 'forwards' });
+  }
+
+  /** @param {Element} element @param {number} delay @param {boolean} soft */
+  function arrive(element, delay, soft) {
+    element.animate(soft ? { opacity: [0, 1], filter: ['blur(2px)', 'blur(0)'] } : { opacity: [0, 1] }, { duration: 200, delay, easing: 'ease-out', fill: 'backwards' });
+  }
+
+  /**
+   * A copy of what goes, where it was. It keeps to its neighbour and fades.
+   * @param {HTMLElement} element @param {{left: number, right: number}} place @param {number} shift
+   */
+  function leave(element, place, shift) {
+    element.style.right = `${-place.right}px`;
+    ghosts.append(element);
+    travel(element, 0, shift);
+    const gone = element.animate({ opacity: [1, 0] }, { duration: 110, easing: 'ease-in', fill: 'forwards' });
+    const remove = () => element.remove();
+    gone.finished.then(remove, remove);
+  }
+
+  /** Every letter's place, in one read. @param {Element} holder @param {number} edge */
+  function placesOf(holder, edge) {
+    const range = document.createRange();
+    const walk = document.createTreeWalker(holder, NodeFilter.SHOW_TEXT);
+
+    /** @type {{left: number, right: number}[]} */
+    const places = [];
+
+    while (walk.nextNode()) {
+      const node = walk.currentNode;
+
+      for (let index = 0; index < (node.nodeValue || '').length; index += 1) {
+        range.setStart(node, index);
+        range.setEnd(node, index + 1);
+        const box = range.getBoundingClientRect();
+        places.push({ left: box.left - edge, right: box.right - edge });
+      }
+    }
+
+    return places;
+  }
+
+  /** What is on screen now, moves under way included. */
   function look() {
     const edge = root.getBoundingClientRect().right;
 
     return {
       width: edge - sheet.getBoundingClientRect().left,
       mark: at(mark, edge),
-      close: parts.close.hidden ? null : { ...at(parts.close, edge), copy: parts.close },
+      close: parts.close.hidden ? null : at(parts.close, edge),
       texts: Object.fromEntries(Object.entries(text).map(([key, holder]) => {
-        const shown = !holder.closest('[hidden]');
+        if (holder.closest('[hidden]')) return [key, null];
 
-        return [key, !shown ? null : {
-          holder,
-          backed: holder.closest('.choice:not(:disabled)') ? at(/** @type {Element} */ (holder.parentElement), edge) : null,
+        return [key, {
+          sentence: holder.textContent || '',
+          places: placesOf(holder, edge),
           frame: at(/** @type {Element} */ (holder.parentElement), edge),
-          letters: lettersOf(holder).map((letter) => ({ text: letter.textContent || '', seen: Number(getComputedStyle(letter).opacity), ...at(letter, edge) }))
+          backed: Boolean(holder.closest('.choice:not(:disabled)'))
         }];
       }))
     };
   }
 
-  /** @param {Element} element @param {number} from @param {number} [to] */
-  function travel(element, from, to = 0) {
-    if (Math.abs(from - to) > 0.1) element.animate({ transform: [`translateX(${from}px)`, `translateX(${to}px)`] }, { ...OFFER_SPRING, fill: 'forwards' });
-  }
-
-  /** @param {Element} element @param {number} delay */
-  function arrive(element, delay) {
-    element.animate({ opacity: [0, 1], filter: ['blur(3px)', 'blur(0)'] }, { duration: 200, delay, easing: 'ease-out', fill: 'backwards' });
-  }
-
   /**
-   * A copy of what goes, where it was. It keeps to its neighbour and fades.
-   * @param {Element} element @param {{left: number, right: number}} place @param {number} shift @param {number} seen
+   * From how it was to how it is. Everything is read first and moved after:
+   * reading between moves would make YouTube's whole page work it out again.
+   * @param {ReturnType<typeof look>} was
    */
-  function leave(element, place, shift, seen = 1) {
-    /** @type {HTMLElement} */ (element).style.right = `${-place.right}px`;
-    ghosts.append(element);
-    travel(element, 0, shift);
-    const gone = element.animate({ opacity: [seen, 0], filter: ['blur(0)', 'blur(3px)'] }, { duration: 110, easing: 'ease-in', fill: 'forwards' });
-    const remove = () => element.remove();
-    gone.finished.then(remove, remove);
-  }
-
-  /** @param {ReturnType<typeof look>} was */
   function morph(was) {
-    const edge = root.getBoundingClientRect().right;
-    const width = root.getBoundingClientRect().width;
     const pad = 6;
 
-    // The shape: one wide sheet that slides, clipped at the right edge it never leaves.
-    const wide = Math.max(width, was.width) + 12;
-    shell.style.width = `${wide}px`;
-    travel(sheet, wide - was.width, wide - width);
-
-    // What stays, in order, with how far it has to come.
-    /** @type {(OfferSpan & {key: string})[]} */
-    const kept = [];
-    const markNow = at(mark, edge);
-    // Its picture, without the space after it: a letter may use that on its way in.
-    kept.push({ key: 'mark', left: markNow.left, right: markNow.right - 5, shift: was.mark.left - markNow.left });
-    travel(mark, was.mark.left - markNow.left);
-
-    /** @type {{key: string, holder: HTMLElement, run: [number, number, number]}[]} */
-    const changes = [];
-
-    for (const [key, holder] of Object.entries(text)) {
-      if (holder.closest('[hidden]')) continue;
-      const now = lettersOf(holder);
+    // Written: every line in the parts it moves by.
+    const lines = Object.entries(text).flatMap(([key, holder]) => {
+      if (holder.closest('[hidden]')) return [];
+      const sentence = holder.textContent || '';
       const before = was.texts[key];
-      const [a, b, length] = before ? commonRun(before.letters.map((letter) => letter.text).join(''), now.map((letter) => letter.textContent).join('')) : [0, 0, 0];
-      const sentence = now.map((letter) => letter.textContent).join('');
-      holder.replaceChildren(...letters([sentence.slice(0, b), sentence.slice(b, b + length), sentence.slice(b + length)]));
+      const [a, b, length] = before ? commonRun(before.sentence, sentence) : [0, 0, 0];
+      const pieces = [sentence.slice(0, b), sentence.slice(b, b + length), sentence.slice(b + length)].map((part, index) => piece(part, index !== 1 && length > 0 && part.length < 9));
+      holder.replaceChildren(...pieces);
 
-      if (length && before) {
-        const place = at(holder.children[1], edge);
-        kept.push({ key, ...place, shift: before.letters[a].left - place.left });
-      }
+      // Show, Undo and the choices have a shape of their own and travel whole.
+      const frame = holder.parentElement && holder.parentElement !== parts.main ? holder.parentElement : null;
 
-      changes.push({ key, holder, run: [a, b, length] });
+      return [{ key, before, a, length, pieces, frame }];
+    });
+
+    // Read: where everything ends up.
+    const box = root.getBoundingClientRect();
+    const edge = box.right;
+    const markNow = at(mark, edge);
+    const closeNow = parts.close.hidden ? null : at(parts.close, edge);
+
+    const settled = lines.map((line) => ({
+      ...line,
+      place: at(line.frame || line.pieces[0].parentElement || root, edge),
+      middle: at(line.pieces[1], edge),
+      units: [line.pieces[0], line.pieces[2]].flatMap((part) => Array.from(part.children, (element) => ({ element, ...at(element, edge) })))
+    }));
+
+    // What stays, in order, with how far it has to come. The icon without the space after it: a letter may use that on its way in.
+    /** @type {(OfferSpan & {key: string})[]} */
+    const kept = [{ key: 'mark', left: markNow.left, right: markNow.right - 5, shift: was.mark.left - markNow.left }];
+
+    for (const line of settled) {
+      if (line.length && line.before) kept.push({ key: line.key, ...line.middle, shift: line.before.places[line.a].left - line.middle.left });
     }
 
     kept.sort((one, other) => one.left - other.left);
 
-    const start = { left: -Infinity, right: pad - width, shift: width - was.width };
+    const start = { left: -Infinity, right: pad - box.width, shift: box.width - was.width };
     const end = { left: -pad, right: Infinity, shift: 0 };
 
     /** The nearest that stays, and what stands on either side. @param {string} key @param {{left: number, right: number}} place */
     function around(key, place) {
-      const own = kept.find((item) => item.key === key);
-      const before = kept.filter((item) => item !== own && item.right <= place.left + 1).at(-1);
-      const after = kept.find((item) => item !== own && item.left >= place.right - 1);
+      const others = kept.filter((item) => item.key !== key);
+      const before = others.filter((item) => item.right <= place.left + 1).at(-1);
+      const after = others.find((item) => item.left >= place.right - 1);
       const nearest = !before ? after : !after || place.left - before.right <= after.left - place.right ? before : after;
 
-      return { shift: (own || nearest || end).shift, before: before || start, after: after || end };
+      return { shift: (kept.find((item) => item.key === key) || nearest || end).shift, before: before || start, after: after || end };
     }
 
-    for (const { key, holder, run: [, , length] } of changes) {
-      const own = kept.find((item) => item.key === key);
-      const before = was.texts[key];
-      // Show, Undo and the choices are buttons with a shape of their own: they travel whole.
-      const frame = holder.parentElement === root || holder.parentElement === parts.main ? null : holder.parentElement;
-      const box = at(frame || holder, edge);
-      const near = around(key, box);
-      const shift = own ? own.shift : frame && before ? before.frame.right - box.right : near.shift;
+    // Moved. The shape is one wide sheet that slides, clipped at the right edge it never leaves.
+    const wide = Math.max(box.width, was.width) + 12;
+    shell.style.width = `${wide}px`;
+    travel(sheet, wide - was.width, wide - box.width);
+    travel(mark, was.mark.left - markNow.left);
+
+    for (const { key, before, length, pieces, frame, place, units } of settled) {
+      const near = around(key, place);
+      const shift = !length && frame && before ? before.frame.right - place.right : near.shift;
 
       if (frame) travel(frame, shift);
-      else for (const piece of Array.from(holder.children)) travel(piece, shift);
+      else for (const part of pieces) if (part.childElementCount) travel(part, shift);
 
-      for (const piece of [holder.children[0], holder.children[2]]) {
-        for (const letter of Array.from(piece.children)) {
-          // Measured with its move, which has only just begun: where it ends up is without it.
-          const now = at(letter, edge);
-          const place = { left: now.left - shift, right: now.right - shift, shift };
-          const sides = around(key, place);
-          arrive(letter, Math.max(length ? 20 : 70, roomAt(place, sides.before, sides.after) - 80));
-        }
+      // Blurred only where whole words change: many small blurs at once are what drops frames.
+      const soft = units.length < 5;
+
+      for (const { element, left, right } of units) {
+        const spot = { left, right, shift };
+        const sides = around(key, spot);
+        arrive(element, Math.max(length ? 20 : 70, roomAt(spot, sides.before, sides.after) - (soft ? 80 : 30)), soft);
       }
 
       // The shape behind a choice, and the line beside Show, come in with their words.
       if (frame && !before) {
-        const room = Math.max(70, roomAt({ ...box, shift }, near.before, near.after) - 50);
-        frame.animate({ '--yugen-behind': [0, 1] }, { duration: 200, delay: room, fill: 'backwards' });
+        const behind = frame.querySelector('.behind');
+
+        if (behind) arrive(behind, Math.max(70, roomAt({ ...place, shift }, near.before, near.after) - 50), false);
       }
     }
 
-    if (!parts.close.hidden) {
-      const place = at(parts.close, edge);
-      const near = around('close', place);
+    if (closeNow) {
+      const near = around('close', closeNow);
+      travel(parts.close, was.close ? was.close.left - closeNow.left : near.shift);
 
-      if (was.close) travel(parts.close, was.close.left - place.left);
-      else {
-        travel(parts.close, near.shift);
-        arrive(parts.close, Math.max(70, roomAt({ ...place, left: place.left + 6, right: place.right - 6, shift: near.shift }, near.before, { ...near.after, left: 0 }) - 50));
-      }
+      if (!was.close) arrive(parts.close, Math.max(70, roomAt({ left: closeNow.left + 6, right: closeNow.right - 6, shift: near.shift }, near.before, { ...near.after, left: 0 }) - 50), false);
     }
 
     // What goes keeps to the nearest thing that stays, by where they stood.
-    const stood = kept.map((item) => ({ ...item, left: item.left + item.shift, right: item.right + item.shift }));
+    const stood = kept.map((item) => ({ key: item.key, left: item.left + item.shift, pull: -item.shift }));
 
-    /** @param {string} key @param {{left: number, right: number}} place */
-    function pull(key, place) {
-      const own = stood.find((item) => item.key === key);
-
-      if (own) return -own.shift;
-      const nearest = stood.slice().sort((one, other) => Math.abs(one.left - place.left) - Math.abs(other.left - place.left))[0];
-
-      return -nearest.shift;
-    }
+    /** @param {string} key @param {{left: number}} place */
+    const pull = (key, place) => (stood.find((item) => item.key === key) || stood.slice().sort((one, other) => Math.abs(one.left - place.left) - Math.abs(other.left - place.left))[0]).pull;
 
     for (const [key, before] of Object.entries(was.texts)) {
       if (!before) continue;
-      const change = changes.find((item) => item.key === key);
-      const [a, , length] = change ? change.run : [0, 0, 0];
+      const line = settled.find((item) => item.key === key);
+      const from = line?.length ? line.a : 0;
+      const to = from + (line?.length || 0);
 
-      for (const group of [before.letters.slice(0, a), before.letters.slice(a + length)]) {
-        if (!group.length) continue;
-        const [piece] = letters([group.map((letter) => letter.text).join('')]);
-        const place = { left: group[0].left, right: group[group.length - 1].right };
-        piece.classList.toggle('quiet', key === 'side');
-        leave(piece, place, pull(key, place), Math.max(...group.map((letter) => letter.seen)));
+      for (const [first, last] of [[0, from], [to, before.sentence.length]]) {
+        if (first === last) continue;
+        const copy = document.createElement('span');
+        copy.textContent = before.sentence.slice(first, last);
+        copy.classList.toggle('quiet', key === 'side');
+        // Show leaves with the end of the button it stands at, or it would stick out of it.
+        leave(copy, { left: before.places[first].left, right: before.places[last - 1].right }, key === 'side' && !line ? -start.shift : pull(key, before.places[first]));
       }
 
-      if (key === 'side' && !change) {
-        const line = document.createElement('span');
-        line.className = 'divider';
-        leave(line, before.frame, pull('mark', before.frame));
-      }
-
-      const plain = !change || change.holder.closest('.choice:disabled');
-
-      if (before.backed && plain) {
+      if ((key === 'side' && !line) || (before.backed && (!line || line.frame?.matches(':disabled')))) {
         const behind = document.createElement('span');
-        behind.className = 'behind';
-        behind.style.width = `${before.backed.right - before.backed.left}px`;
-        leave(behind, before.backed, pull(key, before.backed));
+        behind.className = key === 'side' ? 'divider' : 'behind';
+        behind.style.width = key === 'side' ? '' : `${before.frame.right - before.frame.left}px`;
+        leave(behind, before.frame, pull(key === 'side' ? 'mark' : key, before.frame));
       }
     }
 
-    if (was.close && parts.close.hidden) {
-      const copy = /** @type {HTMLElement} */ (was.close.copy.cloneNode(true));
+    if (was.close && !closeNow) {
+      const copy = /** @type {HTMLElement} */ (parts.close.cloneNode(true));
       copy.hidden = false;
       leave(copy, was.close, pull('close', was.close));
     }
@@ -323,30 +344,35 @@ window.createOfferButton = function createOfferButton(words) {
     shell.style.width = '';
 
     root.dataset.face = next;
-    mark.classList.toggle('ours', next !== 'youtube');
+    mark.dataset.shows = next === 'youtube' ? 'eye' : next === 'which' ? 'arrow' : 'icon';
 
     const sentence = {
       youtube: words.hide, none: words.ask, ask: words.ask, yes: words.done, which: 'Don’t ask about', stopped: 'Won’t ask about'
     }[next];
 
-    const side = next === 'ask' ? native && words.show : next === 'which' ? 'Back' : next === 'yes' || stopped ? 'Undo' : '';
+    const side = next === 'ask' ? native && words.show : next === 'yes' || stopped ? 'Undo' : '';
     const capital = words.about[0].toUpperCase() + words.about.slice(1);
 
-    setWords(text.label, sentence);
+    text.label.textContent = sentence;
 
-    if (side) setWords(text.side, side);
-    setWords(text.this, stopped ? words.about : capital);
-    setWords(text.any, stopped ? 'anything' : 'Anything');
+    if (side) text.side.textContent = side;
+    text.this.textContent = stopped ? words.about : capital;
+    text.any.textContent = stopped ? 'anything' : 'Anything';
 
     parts.side.hidden = !side;
     parts.this.hidden = !(next === 'which' || (stopped && !any));
     parts.any.hidden = !(next === 'which' || (stopped && any));
-    text.again.hidden = !stopped;
     parts.close.hidden = next !== 'ask';
     parts.this.disabled = stopped;
     parts.any.disabled = stopped;
     parts.main.disabled = next !== 'ask';
-    parts.main.setAttribute('aria-label', stopped ? `Won’t ask about ${any ? 'anything' : words.about} again` : sentence);
+
+    // With the offer the icon is part of the words beside it; after the × it is the way back.
+    mark.disabled = next !== 'ask' && next !== 'which';
+    mark.tabIndex = next === 'which' ? 0 : -1;
+    mark.setAttribute('aria-hidden', String(next !== 'which'));
+    mark.setAttribute('aria-label', 'Back');
+    parts.main.setAttribute('aria-label', stopped ? `Won’t ask about ${any ? 'anything' : words.about}` : sentence);
     parts.this.setAttribute('aria-label', capital);
     parts.any.setAttribute('aria-label', 'Anything');
     parts.side.setAttribute('aria-label', side || '');

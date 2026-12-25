@@ -17,10 +17,8 @@ interface Window {
   offerMotion: {
     OFFER_SPRING: { duration: number; easing: string };
     commonRun(a: string, b: string): [number, number, number];
-    letters(pieces: string[]): HTMLElement[];
-    lettersOf(words: Element): HTMLElement[];
+    piece(text: string, fine: boolean): HTMLElement;
     roomAt(item: OfferSpan, before: OfferSpan, after: OfferSpan): number;
-    setWords(words: HTMLElement, text: string): void;
   };
   createOfferButton(words: {
     hide: string;

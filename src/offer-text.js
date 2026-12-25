@@ -67,29 +67,23 @@ function roomAt(item, before, after) {
   return Math.max(left, right);
 }
 
-/** Words as letters, in up to three pieces that travel on their own. @param {string[]} pieces */
-function letters(pieces) {
-  return pieces.map((text) => {
-    const piece = document.createElement('span');
-    piece.className = 'piece';
+/**
+   * A piece of a line, in the parts it comes in by: letter by letter where
+   * the button uncovers it, word by word otherwise. Fewer parts, smoother.
+   * @param {string} text @param {boolean} fine
+   */
+  function piece(text, fine) {
+    const element = document.createElement('span');
+    element.className = 'piece';
 
-    for (const letter of text) {
-      const element = document.createElement('span');
-      element.textContent = letter;
-      piece.append(element);
+    for (const part of fine ? Array.from(text) : text.match(/\s*\S+\s*$|\s*\S+/g) || []) {
+      const span = document.createElement('span');
+      span.textContent = part;
+      element.append(span);
     }
 
-    return piece;
-  });
-}
+    return element;
+  }
 
-/** @param {HTMLElement} words @param {string} text */
-function setWords(words, text) {
-  words.replaceChildren(...letters([text]));
-}
-
-/** @param {Element} words @returns {HTMLElement[]} */
-const lettersOf = (words) => Array.from(words.querySelectorAll('.piece > span'));
-
-window.offerMotion = { OFFER_SPRING, commonRun, letters, lettersOf, roomAt, setWords };
+  window.offerMotion = { OFFER_SPRING, commonRun, piece, roomAt };
 })();
