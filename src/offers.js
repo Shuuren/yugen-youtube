@@ -1,30 +1,29 @@
 // Offers: right after someone hides something on YouTube themselves, Yūgen
 // offers the Extra that always does it. Never before, and never on its own.
 //
-// It asks up to three times for each Extra and once per video. Taking it back
-// with Show and hiding again brings the same offer back. Leaving it alone is
-// not a no. The × is: for this Extra, or for every offer. The switch
-// for all of them is in the Extras folder.
+// Up to three times for each Extra and once per video; hiding it again after
+// Show brings the same question back. Leaving it alone is no answer. Yes and
+// no both are, and neither is asked again (decisions.js).
 (() => {
   const catalog = globalThis.YUGEN_EXTRAS;
-  const sync = globalThis.chrome?.storage?.sync;
+  const decisions = window.yugenDecisions;
   const local = globalThis.chrome?.storage?.local;
 
-  if (!catalog || !sync || !local) return;
+  if (!catalog || !decisions || !local) return;
 
   const LIMIT = 3;
 
-  // Counts and noes, on this computer only. Not a setting: never exported.
+  // How often each was asked, on this computer only. Not a setting: never exported.
   const MEMORY = 'extrasOffersMemory';
 
-  /** @type {Record<string, {ask: string, done: string, about: string}>} */
+  /** @type {Record<string, {ask: string, done: string, kept: string, about: string}>} */
   const WORDS = {
-    hideEndScreen: { ask: 'Always hide?', done: 'Always hidden', about: 'end screens' },
-    disableAutoplay: { ask: 'Turn off autoplay?', done: 'Autoplay is off', about: 'autoplay' },
-    hideShorts: { ask: 'Hide all Shorts?', done: 'Shorts are hidden', about: 'Shorts' },
-    hideMerch: { ask: 'Always hide?', done: 'Shopping is hidden', about: 'shopping' },
-    hideInfoCards: { ask: 'Hide all cards?', done: 'Cards are hidden', about: 'info cards' },
-    hideMixes: { ask: 'Hide all Mixes?', done: 'Mixes are hidden', about: 'Mixes' }
+    hideEndScreen: { ask: 'Always hide?', done: 'Always hidden', kept: 'End screens stay', about: 'end screens' },
+    disableAutoplay: { ask: 'Turn off autoplay?', done: 'Autoplay is off', kept: 'Autoplay stays on', about: 'autoplay' },
+    hideShorts: { ask: 'Hide all Shorts?', done: 'Shorts are hidden', kept: 'Shorts stay', about: 'Shorts' },
+    hideMerch: { ask: 'Always hide?', done: 'Shopping is hidden', kept: 'Shopping stays', about: 'shopping' },
+    hideInfoCards: { ask: 'Hide all cards?', done: 'Cards are hidden', kept: 'Info cards stay', about: 'info cards' },
+    hideMixes: { ask: 'Hide all Mixes?', done: 'Mixes are hidden', kept: 'Mixes stay', about: 'Mixes' }
   };
 
   const HIDE_BUTTON = '.ytp-ce-hide-button-container';
@@ -43,12 +42,8 @@
 
   const MENU_ITEM = 'ytd-menu-service-item-renderer, yt-list-item-view-model, tp-yt-paper-item';
 
-  /** @type {Record<string, boolean>} */
-  let settings = { extrasOffers: true, animations: true, ...Object.fromEntries(Object.keys(WORDS).map((key) => [key, false])) };
-
-  /** @type {{asked: Record<string, number>, never: string[]}} */
-  let memory = { asked: {}, never: [] };
-  let ready = false;
+  /** @type {Record<string, number>} */
+  let asked = {};
 
   // The page that already had its offer, and for what.
   let askedOn = '';
@@ -63,24 +58,16 @@
 
   const page = () => location.pathname + (new URLSearchParams(location.search).get('v') || '');
 
-  const still = () => settings.animations === false || matchMedia('(prefers-reduced-motion: reduce)').matches;
-
   /** @param {string} key */
   function mayAsk(key) {
-    if (!ready || !settings.extrasOffers || settings[key] || memory.never.includes(key)) return false;
+    if (!decisions.open(key)) return false;
 
-    // Hidden, shown and hidden again: the same offer, not a new one.
-    return askedOn === page() ? askedFor === key : (memory.asked[key] || 0) < LIMIT;
-  }
-
-  /** @param {Record<string, boolean>} change */
-  function save(change) {
-    Object.assign(settings, change);
-    void sync.set(change).catch((error) => console.error('[Yūgen] Could not save the Extra.', error));
+    // Hidden, shown and hidden again: the same question, not a new one.
+    return askedOn === page() ? askedFor === key : (asked[key] || 0) < LIMIT;
   }
 
   function remember() {
-    void local.set({ [MEMORY]: memory }).catch(() => {});
+    void local.set({ [MEMORY]: { asked } }).catch(() => {});
   }
 
   function close() {
@@ -96,67 +83,50 @@
    */
   function start(key, { hide = '', show = '', eye = null, native = null, place, shown = () => false, turned = () => {} }) {
     close();
+    // The viewer's own press comes before anything Yūgen wanted to ask.
+    document.querySelector('.yugen-moment')?.remove();
 
-    const words = WORDS[key];
-    let any = false;
+    let undo = () => {};
+
     // Autoplay belongs to the viewer's account. Undo puts back what a yes changed.
     let autoplayWasOn = false;
 
     const button = window.createOfferButton({
-      ...words, hide, show, eye, still,
+      ...WORDS[key], hide, show, eye, choices: ['Yes', 'No'], still: decisions.still,
       press(part) {
         if (part === 'show') {
           native?.querySelector('button')?.click();
           button.setFace('youtube');
           // YouTube's own button takes its place back once ours looks like it.
-          window.setTimeout(() => { if (open?.button === button && button.face === 'youtube') close(); }, still() ? 0 : 720);
-        } else if (part === 'words') {
+          window.setTimeout(() => { if (open?.button === button && button.face === 'youtube') close(); }, decisions.still() ? 0 : 720);
+        } else if (part === 'this') {
           autoplayWasOn = key === 'disableAutoplay' && autoplayToggle()?.getAttribute('aria-checked') === 'true';
-          save({ [key]: true });
+          undo = decisions.settle(key, { [key]: true });
           button.setFace('yes');
           turned(true);
-        } else if (part === 'no') {
-          button.setFace('which');
-        } else if (part === 'back') {
-          button.setFace('ask', { native: shown() });
+        } else if (part === 'any') {
+          undo = decisions.settle(key);
+          button.setFace('kept');
         } else if (part === 'undo') {
+          const wasYes = button.face === 'yes';
           undo();
-        } else {
-          any = part === 'any';
 
-          if (any) save({ extrasOffers: false });
-          else {
-            memory.never.push(key);
-            remember();
+          if (wasYes) {
+            turned(false);
+            const toggle = autoplayToggle();
+
+            if (autoplayWasOn && toggle instanceof HTMLElement && toggle.getAttribute('aria-checked') === 'false') toggle.click();
           }
 
-          button.setFace('stopped', { any });
+          button.setFace('choose', { native: shown() });
         }
       }
     });
 
-    function undo() {
-      if (button.face === 'yes') {
-        save({ [key]: false });
-        turned(false);
-        const toggle = autoplayToggle();
-
-        if (autoplayWasOn && toggle instanceof HTMLElement && toggle.getAttribute('aria-checked') === 'false') toggle.click();
-      } else if (any) {
-        any = false;
-        save({ extrasOffers: true });
-      } else {
-        memory.never = memory.never.filter((item) => item !== key);
-        remember();
-      }
-
-      button.setFace('ask', { native: shown() });
-    }
-
     if (askedOn !== page()) {
       askedOn = page();
       askedFor = key;
-      memory.asked[key] = (memory.asked[key] || 0) + 1;
+      asked[key] = (asked[key] || 0) + 1;
       remember();
     }
 
@@ -170,7 +140,7 @@
     };
 
     // One frame as it was, so the change has somewhere to start.
-    requestAnimationFrame(() => button.setFace('ask', { native: shown() }));
+    requestAnimationFrame(() => button.setFace('choose', { native: shown() }));
   }
 
   /** @param {HTMLElement} native YouTube's container of the Hide button. */
@@ -194,11 +164,12 @@
           root.style.top = `${box.top - frame.top}px`;
           root.style.right = `${frame.right - box.right}px`;
           native.classList.add('yugen-offer-stands-in');
+          root.classList.add('with-controls');
           player.append(root);
 
           // The video ends or is wound back and YouTube takes its button away: Show has nothing left to press.
           const watch = new MutationObserver(() => {
-            if (open?.button.root === root && open.button.face === 'ask' && !native.classList.contains('ytp-ce-element-show')) open.button.setFace('ask', { native: false });
+            if (open?.button.root === root && open.button.face === 'choose' && !native.classList.contains('ytp-ce-element-show')) open.button.setFace('choose');
           });
 
           watch.observe(native, { attributes: true, attributeFilter: ['class'] });
@@ -220,6 +191,7 @@
       place(root) {
         root.style.top = '12px';
         root.style.right = '12px';
+        root.classList.add('with-controls', 'makes-room');
         player.append(root);
 
         return () => {};
@@ -279,7 +251,7 @@
     }
   }
 
-  /** The card teaser is closed in the middle of a video, so this one goes and comes with the player's controls. @param {Element} card */
+  /** @param {Element} card */
   function infoCard(card) {
     const player = card.closest('#movie_player');
 
@@ -288,7 +260,7 @@
     const frame = player.getBoundingClientRect();
     start('hideInfoCards', {
       place(root) {
-        root.classList.add('with-controls');
+        root.classList.add('with-controls', 'makes-room');
         root.style.top = `${box.top - frame.top + (box.height - 24) / 2}px`;
         root.style.right = `${frame.right - box.right}px`;
         player.append(root);
@@ -355,29 +327,15 @@
 
   document.addEventListener('yt-navigate-start', close);
 
-  /** @param {Partial<typeof memory>} [stored] */
+  /** @param {{asked?: Record<string, number>}} [stored] */
   function recall(stored = {}) {
-    memory = { asked: { ...stored.asked }, never: [...stored.never || []] };
+    asked = { ...stored.asked };
   }
 
-  Promise.all([sync.get(settings), local.get(MEMORY)]).then(([saved, kept]) => {
-    for (const key of Object.keys(settings)) settings[key] = saved[key] === true;
-    recall(kept[MEMORY]);
-    ready = true;
-  }, (error) => console.error('[Yūgen] Could not load offers; none are made.', error));
+  local.get(MEMORY).then((kept) => recall(kept[MEMORY]), () => {});
 
+  // Asked again from the popup, or answered in another tab.
   globalThis.chrome.storage.onChanged?.addListener((changes, area) => {
-    // Asked again from the popup, or answered in another tab.
     if (area === 'local' && changes[MEMORY]) recall(changes[MEMORY].newValue);
-
-    if (area !== 'sync') return;
-
-    for (const key of Object.keys(settings)) if (changes[key]) settings[key] = changes[key].newValue !== undefined ? changes[key].newValue === true : key === 'extrasOffers' || key === 'animations';
-
-    // Switched back on in the popup: start over, noes included.
-    if (changes.extrasOffers?.newValue === true && !open) {
-      memory = { asked: {}, never: [] };
-      remember();
-    }
   });
 })();

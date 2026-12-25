@@ -1,35 +1,28 @@
-// A Hide button on the parts of a video page that YouTube gives none: the
-// description, shopping and comments. It shows under the pointer, at the part
-// itself. YouTube's own Hide is for once, so offers.js asks about always. This
-// one is ours and switches the Extra on: one press, no question, and Undo
-// stays in its place until the page is left.
+// Hide or Keep, on the parts of a video page where YouTube gives no choice:
+// the description, shopping and comments. It shows under the pointer, at the
+// part itself, until the part has its answer (decisions.js). YouTube's own
+// Hide is for once, so offers.js asks about always. This one is for good.
 (() => {
   const catalog = globalThis.YUGEN_EXTRAS;
-  const sync = globalThis.chrome?.storage?.sync;
+  const decisions = window.yugenDecisions;
 
-  if (!catalog || !sync) return;
+  if (!catalog || !decisions) return;
 
   // head: where the pointer brings the button out. beside: YouTube's own
   // button there, which ours stands next to.
   const PARTS = [
-    { key: 'hideDescription', part: 'ytd-watch-metadata #description', head: '', beside: '', name: 'Description', done: 'Description is hidden' },
-    { key: 'hideMerch', part: 'ytd-merch-shelf-renderer', head: '', beside: 'ytd-menu-renderer', name: 'Shopping', done: 'Shopping is hidden' },
-    { key: 'hideComments', part: 'ytd-watch-flexy ytd-comments#comments', head: 'ytd-comments-header-renderer', beside: '', name: 'Comments', done: 'Comments are hidden' }
+    { key: 'hideDescription', part: 'ytd-watch-metadata #description', head: '', beside: '', name: 'Description', done: 'Description is hidden', kept: 'Description stays' },
+    { key: 'hideMerch', part: 'ytd-merch-shelf-renderer', head: '', beside: 'ytd-menu-renderer', name: 'Shopping', done: 'Shopping is hidden', kept: 'Shopping stays' },
+    { key: 'hideComments', part: 'ytd-watch-flexy ytd-comments#comments', head: 'ytd-comments-header-renderer', beside: '', name: 'Comments', done: 'Comments are hidden', kept: 'Comments stay' }
   ];
 
   // What is left of a hidden part while Undo is there.
   const ROW = 48;
 
-  /** @type {Record<string, boolean>} */
-  let settings = { extrasOffers: true, animations: true, ...Object.fromEntries(PARTS.map(({ key }) => [key, false])) };
-  let ready = false;
-
-  /** @typedef {{row: HTMLElement, button: OfferButton, part: HTMLElement, spot: {top: number, right: number}}} Shown */
+  /** @typedef {{row: HTMLElement, button: OfferButton, part: HTMLElement, spot: {top: number, right: number}, undo: () => void}} Shown */
 
   /** @type {Map<string, Shown>} */
   const shown = new Map();
-
-  const still = () => settings.animations === false || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /** @param {string} key */
   function remove(key) {
@@ -39,12 +32,6 @@
 
   function clear() {
     for (const key of Array.from(shown.keys())) remove(key);
-  }
-
-  /** @param {Record<string, boolean>} change */
-  function save(change) {
-    Object.assign(settings, change);
-    void sync.set(change).catch((error) => console.error('[Yūgen] Could not save the Extra.', error));
   }
 
   /** Everything on the page that stands below, down to the end of the column. @param {Element} row */
@@ -65,7 +52,7 @@
    * @param {Shown} entry @param {() => void} change
    */
   function slide({ row, part }, change) {
-    const moving = still() ? [] : below(row).filter((element) => element !== part && !element.contains(part));
+    const moving = decisions.still() ? [] : below(row).filter((element) => element !== part && !element.contains(part));
     const before = moving.map((element) => element.getBoundingClientRect().top);
     const scrolled = scrollY;
     row.style.marginBottom = '';
@@ -87,22 +74,20 @@
     });
   }
 
-  /** @param {typeof PARTS[number]} item @param {Shown} entry @param {boolean} hidden */
-  function turn(item, entry, hidden) {
+  /** @param {Shown} entry @param {boolean} hidden */
+  function fold(entry, hidden) {
     const { row, button, part, spot } = entry;
 
     slide(entry, () => {
       // The Extra's own rule hides the part a moment later. This is the same, at once.
       part.classList.toggle('yugen-part-hidden', hidden);
       row.style.height = hidden ? `${ROW}px` : '';
-      row.classList.toggle('kept', hidden);
+      row.classList.toggle('gone', hidden);
       button.root.style.top = `${hidden ? (ROW - 32) / 2 : spot.top}px`;
       button.root.style.right = `${hidden ? 0 : spot.right}px`;
     });
 
-    if (!hidden && !still()) part.animate({ opacity: [0, 1] }, { duration: 260, easing: 'ease-out' });
-    button.setFace(hidden ? 'yes' : 'youtube');
-    save({ [item.key]: hidden });
+    if (!hidden && !decisions.still()) part.animate({ opacity: [0, 1] }, { duration: 260, easing: 'ease-out' });
   }
 
   /** Where a row of its own can stand: above the part, outside anything laid out side by side. @param {Element} part */
@@ -126,8 +111,22 @@
     row.dataset.part = item.name.toLowerCase();
 
     const button = window.createOfferButton({
-      own: `Hide ${item.name.toLowerCase()}`, hide: 'Hide', show: '', eye: null, ask: '', done: item.done, about: item.name, still,
-      press: (press) => { if (entry.button.face === 'youtube' ? press === 'words' : press === 'undo') turn(item, entry, press === 'words'); }
+      own: item.name, choices: ['Hide', 'Keep'], hide: '', show: '', eye: null, ask: '', done: item.done, kept: item.kept, about: item.name.toLowerCase(), still: decisions.still,
+      press(press) {
+        const hidden = entry.button.face === 'yes';
+
+        if (press === 'undo') {
+          entry.undo();
+
+          if (hidden) fold(entry, false);
+          entry.button.setFace('choose');
+        } else {
+          entry.undo = decisions.settle(item.key, press === 'this' ? { [item.key]: true } : {});
+
+          if (press === 'this') fold(entry, true);
+          entry.button.setFace(press === 'this' ? 'yes' : 'kept');
+        }
+      }
     });
 
     button.root.classList.add('large');
@@ -149,20 +148,20 @@
     button.root.style.right = `${spot.right}px`;
 
     /** @type {Shown} */
-    const entry = { row, button, part, spot };
+    const entry = { row, button, part, spot, undo() {} };
     shown.set(item.key, entry);
   }
 
   /** The button comes out over the part, or its heading, and over itself. @param {EventTarget|null} target */
   function point(target) {
-    if (!ready || !settings.extrasOffers || !(target instanceof Element) || location.pathname !== '/watch') return;
+    if (!(target instanceof Element) || location.pathname !== '/watch') return;
     const own = target.closest('.yugen-hide-row');
 
     for (const item of PARTS) {
       const part = target.closest(item.part);
       const over = part instanceof HTMLElement && (!item.head || Boolean(target.closest(item.head)));
 
-      if (over && !settings[item.key]) show(item, part);
+      if (over && decisions.open(item.key)) show(item, part);
       const entry = shown.get(item.key);
       entry?.row.classList.toggle('near', over || own === entry.row);
     }
@@ -175,26 +174,16 @@
     clear();
   });
 
-  sync.get(settings).then((saved) => {
-    for (const key of Object.keys(settings)) settings[key] = saved[key] === true;
-    ready = true;
-  }, (error) => console.error('[Yūgen] Could not load Hide buttons; none are shown.', error));
+  // Changed in the popup or another tab, not by a press here: the button gives way.
+  decisions.listen(() => {
+    for (const [key, entry] of shown) {
+      const { face } = entry.button;
+      const agrees = face === 'yes' ? decisions.value(key) === true : face === 'kept' ? !decisions.open(key) && decisions.value(key) !== true : decisions.open(key);
 
-  globalThis.chrome.storage.onChanged?.addListener((changes, area) => {
-    if (area !== 'sync') return;
-
-    for (const key of Object.keys(settings)) if (changes[key]) settings[key] = changes[key].newValue !== undefined ? changes[key].newValue === true : key === 'extrasOffers' || key === 'animations';
-
-    // Switched in the popup, not here: the button gives way to the switch.
-    for (const { key } of PARTS) {
-      const entry = shown.get(key);
-
-      if (entry && changes[key] && (entry.button.face === 'yes') !== settings[key]) {
+      if (!agrees) {
         entry.part.classList.remove('yugen-part-hidden');
         remove(key);
       }
     }
-
-    if (changes.extrasOffers && !settings.extrasOffers) for (const [key, entry] of shown) if (entry.button.face === 'youtube') remove(key);
   });
 })();

@@ -130,6 +130,7 @@ async function harness({ stored = {}, kept = {}, pathname = '/watch', search = '
   context.globalThis = context;
   vm.createContext(context);
   vm.runInContext(read('src/extras-catalog.js'), context, { filename: 'src/extras-catalog.js' });
+  vm.runInContext(read('src/decisions.js'), context, { filename: 'src/decisions.js' });
   vm.runInContext(read('src/offers.js'), context, { filename: 'src/offers.js' });
   await flush();
 
@@ -155,16 +156,16 @@ async function main() {
   const end = await harness();
   await end.tap(end.press);
   const [offer] = end.offers;
-  assert(end.offers.length === 1 && offer.face === 'ask' && offer.state.native === true, 'pressing Hide made no offer');
+  assert(end.offers.length === 1 && offer.face === 'choose' && offer.state.native === true, 'pressing Hide made no offer');
   assert(offer.words.hide === 'Hide' && offer.words.show === 'Show', 'the offer does not use the words YouTube shows');
   assert(end.native.classes.has('yugen-offer-stands-in') && end.player.children.includes(offer.root), 'the offer does not stand in for the Hide button');
   assert(end.sync.hideEndScreen === undefined, 'an offer changed a setting before an answer');
 
   // Yes, Undo, Show.
-  offer.words.press('words');
+  offer.words.press('this');
   assert(end.sync.hideEndScreen === true && offer.face === 'yes', 'a yes did not switch the Extra on');
   offer.words.press('undo');
-  assert(end.sync.hideEndScreen === false && offer.face === 'ask', 'Undo did not switch it back off');
+  assert(end.sync.hideEndScreen === false && end.sync.decided.length === 0 && offer.face === 'choose', 'Undo did not take the answer back');
   offer.words.press('show');
 
   for (let i = 0; i < 3; i += 1) await flush();
@@ -182,45 +183,37 @@ async function main() {
     assert(end.offers.length === Math.min(index + 3, 4), `offer ${index + 2} broke the limit of three`);
   }
 
-  assert(end.local.extrasOffersMemory.asked.hideEndScreen === 3 && end.local.extrasOffersMemory.never.length === 0, 'the count on this computer is wrong');
+  assert(end.local.extrasOffersMemory.asked.hideEndScreen === 3, 'the count on this computer is wrong');
 
-  // Nothing without a real press, when the Extra is on, when offers are off, or after a no.
+  // Nothing without a real press, when the Extra is on, when it is switched off, or once it was decided.
   const script = await harness();
   await script.tap(script.press, false);
   const already = await harness({ stored: { hideEndScreen: true } });
   await already.tap(already.press);
   const off = await harness({ stored: { extrasOffers: false } });
   await off.tap(off.press);
-  const refused = await harness({ kept: { extrasOffersMemory: { asked: {}, never: ['hideEndScreen'] } } });
-  await refused.tap(refused.press);
-  assert([script, already, off, refused].every((page) => page.offers.length === 0 && !page.native.classes.has('yugen-offer-stands-in')), 'it offered when it should stay quiet');
-  refused.emit({ extrasOffers: { newValue: true } });
-  assert(refused.local.extrasOffersMemory.never.length === 0, 'switching offers back on did not start over');
+  const decided = await harness({ stored: { decided: ['hideEndScreen'] } });
+  await decided.tap(decided.press);
+  assert([script, already, off, decided].every((page) => page.offers.length === 0 && !page.native.classes.has('yugen-offer-stands-in')), 'it asked when it should stay quiet');
 
-  // The ×: this one, or anything. Both can be undone.
+  // No is an answer: kept, never asked again, and it can be undone.
   const no = await harness();
   await no.tap(no.press);
   const [asked] = no.offers;
-  asked.words.press('no');
-  assert(asked.face === 'which' && no.sync.extrasOffers === undefined, 'the × did not ask what it means');
-  asked.words.press('back');
-  assert(asked.face === 'ask' && no.local.extrasOffersMemory.never.length === 0, 'Back did not return to the offer');
-  asked.words.press('no');
-  asked.words.press('this');
-  assert(asked.face === 'stopped' && no.local.extrasOffersMemory.never[0] === 'hideEndScreen', 'the no was not kept');
-  asked.words.press('undo');
-  assert(asked.face === 'ask' && no.local.extrasOffersMemory.never.length === 0, 'the no could not be undone');
   asked.words.press('any');
-  assert(asked.state.any === true && no.sync.extrasOffers === false, 'Anything did not switch offers off');
+  assert(asked.face === 'kept' && no.sync.decided[0] === 'hideEndScreen' && !no.sync.hideEndScreen, 'a no was not kept');
+  no.go('?v=two');
+  await no.tap(no.press);
+  assert(no.offers.length === 1, 'it asked again after a no');
   asked.words.press('undo');
-  assert(no.sync.extrasOffers === true, 'Undo did not switch offers back on');
+  assert(asked.face === 'choose' && no.sync.decided.length === 0, 'a no could not be undone');
 
   // Autoplay: Undo also puts back YouTube's own switch, which extras.js turned off.
   const next = await harness();
   await next.tap(next.cancel);
   const [auto] = next.offers;
-  assert(auto?.face === 'ask' && auto.words.about === 'autoplay', 'Cancel made no offer');
-  auto.words.press('words');
+  assert(auto?.face === 'choose' && auto.words.about === 'autoplay', 'Cancel made no offer');
+  auto.words.press('this');
   next.toggle.attributes['aria-checked'] = 'false';
   auto.words.press('undo');
   assert(next.sync.disableAutoplay === false && next.toggle.attributes['aria-checked'] === 'true', 'Undo left autoplay off');
@@ -235,9 +228,9 @@ async function main() {
 
   await answered.tap(answered.item);
   const [shorts] = answered.offers;
-  assert(shorts?.face === 'ask' && shorts.words.about === 'Shorts', 'Show fewer Shorts made no offer');
+  assert(shorts?.face === 'choose' && shorts.words.about === 'Shorts', 'Show fewer Shorts made no offer');
   const [row] = answered.shelf.parentElement.children;
-  shorts.words.press('words');
+  shorts.words.press('this');
   assert(answered.sync.hideShorts === true && row.style.height === '40px', 'the row did not keep its place');
   shorts.words.press('undo');
   assert(row.style.height === '', 'Undo left an empty row');
@@ -250,6 +243,12 @@ async function main() {
   // A music video that opens with a Mix beside it is not a Mix.
   const rules = read('src/extras-catalog.js').match(/'[^'\n]*start_radio=1[^'\n]*'/g) || [];
   assert(rules.length === 2 && rules.every((rule) => rule.includes('yt-collections-stack')), 'Hide Mixes would hide ordinary videos');
+
+  // Every question has a name for Ask again in the popup.
+  const names = read('popup/offers.js');
+  const questions = Array.from(read('src/moments.js').matchAll(/^ {4}(\w+): \{ ask: /gm), ([, key]) => key);
+  const own = Array.from(read('src/hide-buttons.js').matchAll(/key: '(\w+)'/g), ([, key]) => key);
+  assert(questions.length === 4 && [...questions, ...own].every((key) => names.includes(`${key}: `)), 'a question has no name in the popup');
 
   // The switch is a setting: saved, exported and on by default.
   assert(/id="extrasOffers"/.test(read('popup/popup.html')) && /extrasOffers: true/.test(read('popup/transfer.js')), 'the switch is missing from the popup or the settings file');

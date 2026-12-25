@@ -39,9 +39,7 @@ Choose which other distractions to hide.
 
 ![Shorts, notifications, the Home feed, Mixes and comments leave YouTube one by one.](images/guide/extras.webp)
 
-Put the pointer on the description, shopping or comments and press **Hide**. They stay hidden on every video.
-
-Hide an end screen, cancel the next video, close an info card or tell YouTube you don't want a Mix, and Yūgen offers to always do it. **Extras on the page** turns both off.
+Yūgen asks about them where they are, so you don't have to look for them. Put the pointer on the comments and choose **Hide** or **Keep**. Hide an end screen, and it asks if it should always do that. Either answer is the end of it. **Decide as you browse** turns this off.
 
 ## Settings
 

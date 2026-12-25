@@ -684,7 +684,8 @@ function createStorage(initialSettings, shouldRejectGet = false) {
           return Promise.reject(new Error('storage read failed'));
         }
 
-        return Promise.resolve({ ...defaults, ...initialSettings });
+        // Nearly every test here is about Yūgen mode, so it starts in it, and nothing asks questions.
+        return Promise.resolve({ ...defaults, startupMode: 'zen', extrasOffers: false, ...initialSettings });
       },
       set(values) {
         writes.push(values);
@@ -920,7 +921,8 @@ async function testStartupAndShortcut() {
   const rejected = await createHarness({}, true);
   const rejectedEvent = rejected.dispatch('keydown');
   await rejected.settle();
-  assert(!hasClass(rejected, 'ytzt-watch-page'), 'startup read rejection did not bind shortcut events');
+  // Without settings it is the default, theater, so T turns Yūgen mode on.
+  assert(hasClass(rejected, 'ytzt-watch-page'), 'startup read rejection did not bind shortcut events');
   assert(rejectedEvent.defaultPrevented, 'bound shortcut did not prevent YouTube after read rejection');
 
   const harness = await createHarness({ hideLiveChat: false });
@@ -986,6 +988,8 @@ async function testStartupAndShortcutChoices() {
   await harness.settle();
   assert(!nativeT.defaultPrevented && !hasClass(harness, 'ytzt-watch-page'), 'the theater key took T from YouTube');
 
+  assert(/startupMode: 'theater',/.test(fs.readFileSync(path.join(__dirname, '../src/content.js'), 'utf8')) && /startupMode: 'theater',/.test(fs.readFileSync(path.join(__dirname, '../popup/popup.js'), 'utf8')) && /startupMode: 'theater',/.test(fs.readFileSync(path.join(__dirname, '../popup/transfer.js'), 'utf8')),
+    'a new user does not start in theater everywhere');
   const native = await createHarness({ startupMode: 'theater', hideLiveChat: false });
   const flexy = native.document.createElement('ytd-watch-flexy');
   const button = native.document.createElement('button');

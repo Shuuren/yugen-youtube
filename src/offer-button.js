@@ -63,26 +63,23 @@ window.createOfferButton = function createOfferButton(words) {
   // YouTube's own is told to fill its box; here the stylesheet sizes it.
   eye.removeAttribute('style');
 
-  // YouTube's eye, our icon, and the way back: one place, one of them at a time.
-  const mark = button('mark', () => words.press(face === 'which' ? 'back' : 'words'));
-  const arrow = offerIcon('0 0 12 12', 'M10.5 6h-9M5.5 2 1.5 6l4 4', true);
+  // YouTube's eye on YouTube's own button, our icon on everything that is ours.
+  const mark = button('mark', () => words.press('words'));
   eye.classList.add('eye');
-  arrow.classList.add('arrow');
-  mark.append(eye, document.createElement('i'), arrow);
+  mark.append(eye, document.createElement('i'));
 
   const text = {
     side: wordsIn('quiet', words.show || 'Undo'),
     label: wordsIn('', words.hide || words.ask),
-    this: wordsIn('', words.about),
-    any: wordsIn('', 'anything')
+    this: wordsIn('', ''),
+    any: wordsIn('', '')
   };
 
   const parts = {
-    side: button('side', () => words.press(face === 'ask' || face === 'choose' ? 'show' : 'undo')),
+    side: button('side', () => words.press(face === 'choose' ? 'show' : 'undo')),
     main: button('main', () => words.press('words')),
     this: button('choice', () => words.press('this')),
-    any: button('choice', () => words.press('any')),
-    close: button('close', () => words.press('no'))
+    any: button('choice', () => words.press('any'))
   };
 
   // Drawn behind the words: the line beside Show, and the shape of a choice.
@@ -96,8 +93,6 @@ window.createOfferButton = function createOfferButton(words) {
   parts.main.append(text.label);
   parts.this.append(text.this);
   parts.any.append(text.any);
-  parts.close.append(offerIcon('0 0 12 12', 'm3 3 6 6M9 3 3 9', true));
-  parts.close.setAttribute('aria-label', 'Don’t ask again');
 
   // The white shape, apart from what stands on it, so it can grow without a new layout.
   const shell = document.createElement('span');
@@ -108,7 +103,7 @@ window.createOfferButton = function createOfferButton(words) {
   ghosts.className = 'ghosts';
   ghosts.setAttribute('aria-hidden', 'true');
   shell.append(sheet);
-  root.append(shell, parts.side, mark, parts.main, parts.this, parts.any, parts.close, ghosts);
+  root.append(shell, parts.side, mark, parts.main, parts.this, parts.any, ghosts);
 
   // The player also listens for clicks and keys: Space would pause the video.
   for (const type of ['click', 'dblclick', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchstart', 'touchend']) {
@@ -119,9 +114,7 @@ window.createOfferButton = function createOfferButton(words) {
     root.addEventListener(type, (event) => {
       if (!(event instanceof KeyboardEvent)) return;
 
-      if (event.key === ' ' || event.key === 'Enter' || (event.key === 'Escape' && face === 'which')) event.stopPropagation();
-
-      if (event.key === 'Escape' && face === 'which' && type === 'keydown') words.press('back');
+      if (event.key === ' ' || event.key === 'Enter') event.stopPropagation();
     });
   }
 
@@ -184,7 +177,6 @@ window.createOfferButton = function createOfferButton(words) {
     return {
       width: edge - sheet.getBoundingClientRect().left,
       mark: at(mark, edge),
-      close: parts.close.hidden ? null : at(parts.close, edge),
       texts: Object.fromEntries(Object.entries(text).map(([key, holder]) => {
         if (holder.closest('[hidden]')) return [key, null];
 
@@ -225,7 +217,6 @@ window.createOfferButton = function createOfferButton(words) {
     const box = root.getBoundingClientRect();
     const edge = box.right;
     const markNow = at(mark, edge);
-    const closeNow = parts.close.hidden ? null : at(parts.close, edge);
 
     const settled = lines.map((line) => ({
       ...line,
@@ -287,13 +278,6 @@ window.createOfferButton = function createOfferButton(words) {
       }
     }
 
-    if (closeNow) {
-      const near = around('close', closeNow);
-      travel(parts.close, was.close ? was.close.left - closeNow.left : near.shift);
-
-      if (!was.close) arrive(parts.close, Math.max(70, roomAt({ left: closeNow.left + 6, right: closeNow.right - 6, shift: near.shift }, near.before, { ...near.after, left: 0 }) - 50), false);
-    }
-
     // What goes keeps to the nearest thing that stays, by where they stood.
     const stood = kept.map((item) => ({ key: item.key, left: item.left + item.shift, pull: -item.shift }));
 
@@ -322,21 +306,19 @@ window.createOfferButton = function createOfferButton(words) {
         leave(behind, before.frame, pull(key === 'side' ? 'mark' : key, before.frame));
       }
     }
-
-    if (was.close && !closeNow) {
-      const copy = /** @type {HTMLElement} */ (parts.close.cloneNode(true));
-      copy.hidden = false;
-      leave(copy, was.close, pull('close', was.close));
-    }
   }
 
   /** @type {OfferButton['setFace']} */
-  function setFace(next, { native = false, any = false } = {}) {
+  function setFace(next, { native = false } = {}) {
+    // Read once, so the browser has drawn how it was: without it the eye would not fade into the icon.
+    root.getBoundingClientRect();
     const moves = !words.still() && root.isConnected;
     const appears = face === 'none' && next !== 'none';
     const was = moves && !appears ? look() : null;
     const held = root.contains(document.activeElement);
-    const stopped = next === 'stopped';
+    const chooses = next === 'choose';
+    // On end screens YouTube's own Hide is pressed. A button of ours is pressed here.
+    const presses = Boolean(words.own) && next === 'youtube';
     face = next;
     changed = performance.now();
 
@@ -345,43 +327,29 @@ window.createOfferButton = function createOfferButton(words) {
     shell.style.width = '';
 
     root.dataset.face = next;
-    // YouTube's eye only on YouTube's own button. On a Hide of ours our icon says whose it is.
-    mark.dataset.shows = next === 'youtube' && !words.own ? 'eye' : next === 'which' ? 'arrow' : 'icon';
+    mark.dataset.shows = next === 'youtube' && !words.own ? 'eye' : 'icon';
 
-    const sentence = {
-      youtube: words.hide, none: words.ask, ask: words.ask, yes: words.done, which: 'Don’t ask about', stopped: 'Won’t ask about', choose: words.ask, kept: words.kept || ''
-    }[next];
-
-    const side = next === 'ask' || next === 'choose' ? native && words.show : next === 'yes' || next === 'kept' || stopped ? 'Undo' : '';
-    const capital = words.about[0].toUpperCase() + words.about.slice(1);
+    const sentence = { youtube: words.hide, none: words.ask, choose: words.ask, yes: words.done, kept: words.kept || '' }[next];
+    const side = chooses ? native && words.show : next === 'yes' || next === 'kept' ? 'Undo' : '';
+    const [one, other] = words.choices || ['', ''];
 
     text.label.textContent = sentence;
 
     if (side) text.side.textContent = side;
+    text.this.textContent = one;
+    text.any.textContent = other;
+
     // A decision: both answers stand side by side, and either one is the end of it.
-    const [one, other] = next === 'choose' && words.choices ? words.choices : [capital, 'Anything'];
-    text.this.textContent = stopped ? words.about : one;
-    text.any.textContent = stopped ? 'anything' : other;
-
     parts.side.hidden = !side;
-    const asks = next === 'which' || next === 'choose';
-    parts.this.hidden = !(asks || (stopped && !any));
-    parts.any.hidden = !(asks || (stopped && any));
-    parts.close.hidden = next !== 'ask';
-    parts.this.disabled = stopped;
-    parts.any.disabled = stopped;
-    // On end screens YouTube's own Hide is pressed. A Hide of ours is pressed here.
-    const hides = Boolean(words.own) && next === 'youtube';
-    parts.main.disabled = next !== 'ask' && !hides;
-
-    // With the offer the icon is part of the words beside it; after the × it is the way back.
-    mark.disabled = next !== 'ask' && next !== 'which' && !hides;
-    mark.tabIndex = next === 'which' ? 0 : -1;
-    mark.setAttribute('aria-hidden', String(next !== 'which'));
-    mark.setAttribute('aria-label', 'Back');
-    parts.main.setAttribute('aria-label', stopped ? `Won’t ask about ${any ? 'anything' : words.about}` : hides ? words.own || '' : sentence);
-    parts.this.setAttribute('aria-label', next === 'choose' ? `${one} ${words.about}` : one);
-    parts.any.setAttribute('aria-label', next === 'choose' ? `${other} ${words.about}` : other);
+    parts.this.hidden = !chooses;
+    parts.any.hidden = !chooses;
+    parts.main.disabled = !presses;
+    mark.disabled = !presses;
+    mark.tabIndex = -1;
+    mark.setAttribute('aria-hidden', 'true');
+    parts.main.setAttribute('aria-label', presses ? words.own || '' : sentence);
+    parts.this.setAttribute('aria-label', words.ask ? one : `${one} ${words.about}`);
+    parts.any.setAttribute('aria-label', words.ask ? other : `${other} ${words.about}`);
     parts.side.setAttribute('aria-label', side || '');
 
     if (was) morph(was);
@@ -389,7 +357,7 @@ window.createOfferButton = function createOfferButton(words) {
 
     // The part that had the keyboard may be gone: hand it to what comes next.
     if (held && !(document.activeElement instanceof HTMLButtonElement && !document.activeElement.disabled && !document.activeElement.hidden)) {
-      (next === 'ask' ? parts.main : asks ? parts.this : parts.side).focus({ preventScroll: true });
+      (chooses ? parts.this : parts.side).focus({ preventScroll: true });
     }
   }
 

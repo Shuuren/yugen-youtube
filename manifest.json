@@ -33,10 +33,12 @@
       "js": [
         "src/extras-catalog.js",
         "src/extras.js",
+        "src/decisions.js",
         "src/offer-text.js",
         "src/offer-button.js",
         "src/offers.js",
         "src/hide-buttons.js",
+        "src/moments.js",
         "src/header-motion.js",
         "src/chat-exit.js",
         "src/panel-motion.js",

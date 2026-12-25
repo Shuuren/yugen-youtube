@@ -34,7 +34,7 @@
   /** @type {Record<string, boolean|string>} */
   const DEFAULTS = {
     autoZen: true,
-    startupMode: 'zen',
+    startupMode: 'theater',
     theaterOnLoad: true,
     shortcutEnabled: true,
     zenShortcut: 't',

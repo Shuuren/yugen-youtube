@@ -524,12 +524,12 @@ function testSettingsFile() {
   const file = path.join(__dirname, '..', 'popup', 'transfer.js');
   vm.runInNewContext(fs.readFileSync(file, 'utf8'), { window }, { filename: file });
   const { exportSettings, importSettings, settingDifferences, defaults } = window.yugenTransfer;
-  const saved = { ...defaults(), startupMode: 'theater', playlistLocation: 'hidden', panelMotion: 'quick', detailsLocation: 'card' };
+  const saved = { ...defaults(), startupMode: 'zen', playlistLocation: 'hidden', panelMotion: 'quick', detailsLocation: 'card' };
   const text = exportSettings(saved);
   const parsed = JSON.parse(text);
   assert(parsed.format === 'yugen/settings' && !('panelMotion' in parsed.settings) && !('detailsLocation' in parsed.settings), 'export included retired settings');
   const restored = importSettings(text);
-  assert(restored.startupMode === 'theater' && restored.playlistLocation === 'hidden' && settingDifferences(saved, restored) === 0, 'export and import did not round-trip');
+  assert(restored.startupMode === 'zen' && restored.playlistLocation === 'hidden' && settingDifferences(saved, restored) === 0, 'export and import did not round-trip');
   assert(settingDifferences(defaults(), restored) === 2, 'differences miscounted');
   const partial = importSettings(JSON.stringify({ format: 'yugen/settings', version: 1, settings: { hideHeader: false } }));
   assert(partial.hideHeader === false && partial.autoZen === true && partial.animateModes === true, 'a partial file did not fill defaults');

@@ -24,7 +24,7 @@
 /** @type {Settings} */
 const DEFAULT_SETTINGS = {
   playlistLocation: null,
-  startupMode: 'zen',
+  startupMode: 'theater',
   zenShortcut: 't',
   autoZen: true,
   theaterOnLoad: true,
@@ -302,7 +302,7 @@ async function loadSettings() {
 function normalizeSettings(values) {
   const next = { ...DEFAULT_SETTINGS, ...values };
   next.playlistLocation = ['page', 'card', 'hidden'].includes(next.playlistLocation) ? next.playlistLocation : null;
-  next.startupMode = next.startupMode === 'theater' ? 'theater' : 'zen';
+  next.startupMode = next.startupMode === 'zen' ? 'zen' : 'theater';
   next.zenShortcut = next.zenShortcut === 'shift-t' ? 'shift-t' : 't';
   next.autoZen = next.autoZen === true;
   next.theaterOnLoad = next.theaterOnLoad !== false;
@@ -955,6 +955,8 @@ function toggleZenMode() {
 // Leave Yūgen mode the way it was entered (zenOrigin). Back to the default
 // view, YouTube's size button leaves theater and Yūgen mode leaves inside
 // YouTube's own transition, so it is one change.
+window.yugenToggle = toggleZenMode;
+
 function leaveZenMode() {
   const button = document.querySelector(WATCH_HOST)?.querySelector('.ytp-size-button') ||
     document.querySelector('#movie_player .ytp-size-button');
