@@ -14,6 +14,7 @@
  * @property {boolean} timeReturnEnabled
  * @property {boolean} videoReturnEnabled
  * @property {boolean} hideLiveChat
+ * @property {boolean} closeChatInTheater
  * @property {boolean} hideHeader
  * @property {boolean} hideRecommendations
  * @property {boolean} revealHeaderOnHover
@@ -25,9 +26,9 @@
 const DEFAULT_SETTINGS = {
   playlistLocation: null,
   startupMode: 'theater',
-  zenShortcut: 't',
+  zenShortcut: 'shift-t',
   autoZen: true,
-  theaterOnLoad: true,
+  theaterOnLoad: false,
   animations: true,
   animatePanels: true,
   animateTopBar: true,
@@ -37,6 +38,7 @@ const DEFAULT_SETTINGS = {
   timeReturnEnabled: true,
   videoReturnEnabled: true,
   hideLiveChat: true,
+  closeChatInTheater: false,
   hideHeader: true,
   hideRecommendations: true,
   revealHeaderOnHover: true,
@@ -79,6 +81,8 @@ const HEADER_CONTROLS = 'ytd-masthead, #masthead-container, .gstl_50, .ytSearchb
 const HEADER_SEARCH = 'ytd-masthead input[name="search_query"], #masthead-container input[name="search_query"], yt-searchbox input[name="search_query"]';
 
 const HEADER_EXCLUSIONS = '.ytp-overlay-top-right, .ytp-playlist-menu-button, .ytp-fullscreen-metadata, ytd-playlist-panel-renderer, ytd-engagement-panel-section-list-renderer, ytd-live-chat-frame, button, a, [role="button"], [role="dialog"], [role="menu"]';
+
+const CORNER_CARD = 'ytd-mealbar-promo-renderer, yt-mealbar-promo-renderer';
 
 const HEADER_DWELL_MS = 130;
 
@@ -232,8 +236,8 @@ const MAX_LIVE_CHAT_CLICKS = 12;
 const MAX_LIVE_CHAT_LOOKUP_RESTARTS = 4;
 
 const watchReturns = window.createWatchReturns({
-  get root() { return nativePanelsRoot; },
-  get active() { return zenEnabled && isWatchPage(); },
+  get root() { return nativePanelsRoot || document.querySelector(WATCH_HOST); },
+  get active() { return returnsActive(); },
   get timeReturn() { return settings.timeReturnEnabled ? settings.timeReturn : 'off'; },
   get videoReturn() { return settings.videoReturnEnabled; },
   get animations() { return settings.animations && settings.animateReturns; },
@@ -303,9 +307,9 @@ function normalizeSettings(values) {
   const next = { ...DEFAULT_SETTINGS, ...values };
   next.playlistLocation = ['page', 'card', 'hidden'].includes(next.playlistLocation) ? next.playlistLocation : null;
   next.startupMode = next.startupMode === 'zen' ? 'zen' : 'theater';
-  next.zenShortcut = next.zenShortcut === 'shift-t' ? 'shift-t' : 't';
+  next.zenShortcut = next.zenShortcut === 't' ? 't' : 'shift-t';
   next.autoZen = next.autoZen === true;
-  next.theaterOnLoad = next.theaterOnLoad !== false;
+  next.theaterOnLoad = next.theaterOnLoad === true;
   next.animations = next.animations !== false;
   next.animatePanels = next.animatePanels !== false;
   next.animateTopBar = next.animateTopBar !== false;
@@ -315,6 +319,7 @@ function normalizeSettings(values) {
   next.timeReturnEnabled = next.timeReturnEnabled !== false;
   next.videoReturnEnabled = next.videoReturnEnabled !== false;
   next.hideLiveChat = next.hideLiveChat === true;
+  next.closeChatInTheater = next.closeChatInTheater === true;
   next.hideHeader = next.hideHeader === true;
   next.hideRecommendations = next.hideRecommendations === true;
   next.revealHeaderOnHover = next.revealHeaderOnHover === true;
@@ -387,7 +392,9 @@ function bindEvents() {
     }
   });
   window.addEventListener('scroll', () => {
-    if (!zenEnabled || document.fullscreenElement || !isWatchPage()) return;
+    if (document.fullscreenElement || !isWatchPage()) return;
+
+    if (!zenEnabled) return watchReturns.scroll();
 
     const scrollY = Math.max(0, window.scrollY);
     const closeHover = scrollY > 0 && canLeaveHeader(scrollY);
@@ -476,6 +483,63 @@ function bindEvents() {
 
     scheduleApply(0);
   });
+}
+
+// The Back buttons are there in Yūgen mode and in YouTube's theater.
+function returnsActive() {
+  return isWatchPage() && (zenEnabled || Boolean(document.querySelector(WATCH_HOST)?.hasAttribute('theater')));
+}
+
+/** @type {Element|null} */
+let theaterHost = null;
+
+/** @type {MutationObserver|null} */
+let theaterObserver = null;
+
+// Theater is YouTube's own, so it comes and goes without Yūgen mode.
+/** @param {boolean} watchPage */
+function syncTheaterView(watchPage) {
+  const host = watchPage ? document.querySelector(WATCH_HOST) : null;
+
+  if (host !== theaterHost) {
+    theaterObserver?.disconnect();
+    theaterObserver = null;
+    theaterHost = host;
+
+    if (host) {
+      theaterObserver = new MutationObserver(() => syncTheaterView(isWatchPage()));
+      theaterObserver.observe(host, { attributes: true, attributeFilter: ['theater'] });
+    }
+  }
+
+  const active = returnsActive();
+  document.documentElement.classList.toggle('ytzt-returns', active);
+
+  if (active) watchReturns.update();
+  else watchReturns.reset();
+  closeTheaterChat();
+}
+
+let theaterChatTimer = 0;
+
+// The video whose chat was closed. Opened again, it stays open.
+let theaterChatClosed = '';
+
+/** Live chat arrives well after the page. @param {number} [tries] */
+function closeTheaterChat(tries = 30) {
+  window.clearTimeout(theaterChatTimer);
+  const host = document.querySelector(WATCH_HOST);
+
+  if (!settings.closeChatInTheater || zenEnabled || !isWatchPage() || !host?.hasAttribute('theater') || theaterChatClosed === location.href) return;
+
+  const hide = host.hasAttribute('live-chat-present-and-expanded') ? getHideChatAction() : null;
+
+  if (hide) {
+    theaterChatClosed = location.href;
+    hide.click();
+  } else if (tries > 0) {
+    theaterChatTimer = window.setTimeout(() => closeTheaterChat(tries - 1), 500);
+  }
 }
 
 function hidesHeader() {
@@ -720,8 +784,7 @@ function applyZen() {
   syncPlayerPanels(active);
   syncReadingHeader(false, scrollY);
 
-  if (active) watchReturns.update();
-  else watchReturns.reset();
+  syncTheaterView(watchPage);
 
   if (wasActive !== active) {
     scheduleNativeResize();
@@ -983,7 +1046,8 @@ function hasNativeOverlay() {
   // YouTube caches menus without [hidden]. Only an open overlay owns Escape.
   const overlays = document.querySelectorAll('tp-yt-app-drawer#guide[opened], ytd-menu-popup-renderer, tp-yt-paper-dialog, tp-yt-iron-dropdown, [role="dialog"], [role="menu"], .ytp-settings-shown, .ytp-contextmenu');
 
-  return Array.from(overlays).some(isVisible);
+  // YouTube's card for Premium sits in a corner and keeps nothing from working.
+  return Array.from(overlays).some((overlay) => isVisible(overlay) && !overlay.querySelector(CORNER_CARD) && !overlay.closest(CORNER_CARD));
 }
 
 /** @param {KeyboardEvent} event */
@@ -992,7 +1056,15 @@ function handlePanelEscape(event) {
     !isWatchPage()) return;
 
   if (!zenEnabled) {
-    leaveTheaterOnEscape(event);
+    // Back to video says Esc, in theater too.
+    if (watchReturns.away() && !event.isComposing && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
+      !shortcutPathHasEditable(event) && !hasNativeOverlay()) {
+      event.preventDefault();
+      event.stopPropagation();
+      watchReturns.up();
+    } else {
+      leaveTheaterOnEscape(event);
+    }
 
     return;
   }
@@ -2345,7 +2417,7 @@ function handleShortcut(event) {
     return;
   }
 
-  // One key is Yūgen mode's (T by default); the other is theater mode's.
+  // One key is Yūgen mode's (Shift+T by default); the other is theater mode's.
   if (event.type === 'keydown' && (event.shiftKey ? 'shift-t' : 't') !== settings.zenShortcut) {
     shortcutKeyActive = false;
     handleTheaterKey(event);

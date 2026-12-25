@@ -1,33 +1,51 @@
 // Yūgen's own settings, asked about when they matter instead of in the popup:
 // the first video opened in theater, Yūgen mode once it was tried, the top bar
-// and live chat once they were brought out. On the video, so it comes and goes
-// with the player's controls.
+// and live chat once they were brought out or closed, the Back buttons once
+// they were used. One of these for each video, on the video itself, so it
+// comes and goes with the player's controls until it has its answer.
 (() => {
   const decisions = window.yugenDecisions;
   const local = globalThis.chrome?.storage?.local;
 
   if (!decisions || !local) return;
 
-  // How many videos showed the hint to try Yūgen mode. On this computer only.
+  // How many videos invited to try Yūgen mode. On this computer only.
   const HINTS = 'yugenHints';
 
   const HINT_LIMIT = 3;
+
+  // Passed over on this many videos, a Back button is asked about too.
+  const IGNORED = 3;
 
   // Long enough to be read before it goes with the controls.
   const READ = 6000;
 
   const page = document.documentElement;
 
-  /** @type {Record<string, {ask: string, done: string, kept: string, about: string, change: DecisionValues, otherwise?: DecisionValues}>} */
+  /** Drawn as a key (offer-text.js). @param {string} name */
+  const key = (name) => `\u2060${name}\u2060`;
+
+  const T = key('T');
+
+  const SHIFT_T = `${key('Shift')} ${T}`;
+
+  /** @type {Record<string, {ask: string, done: string, kept: string, about: string, change?: DecisionValues, otherwise?: DecisionValues}>} */
   const QUESTIONS = {
-    startInTheater: { ask: 'Always start in theater?', done: 'Starts in theater', kept: 'YouTube decides', about: 'starting in theater', change: { autoZen: true, startupMode: 'theater' }, otherwise: { autoZen: false } },
-    startInYugen: { ask: 'Always start in Yūgen?', done: 'Starts in Yūgen', kept: 'T brings it back', about: 'starting in Yūgen', change: { autoZen: true, startupMode: 'zen' } },
+    startInTheater: { ask: 'Always start in theater?', done: 'Starts in theater', kept: 'YouTube decides', about: 'starting in theater', change: { autoZen: true, startupMode: 'theater', theaterOnLoad: true }, otherwise: { autoZen: false } },
+    startInYugen: { ask: 'Always start in Yūgen?', done: 'Starts in Yūgen', kept: `${SHIFT_T} brings it back`, about: 'starting in Yūgen', change: { autoZen: true, startupMode: 'zen', theaterOnLoad: true } },
+    useT: { ask: `Use ${T} for Yūgen?`, done: `${T} turns on Yūgen`, kept: `It stays ${SHIFT_T}`, about: 'the T key', change: { zenShortcut: 't' } },
     keepTopBar: { ask: 'Keep the top bar?', done: 'Top bar stays', kept: 'Shows at the top edge', about: 'the top bar', change: { hideHeader: false } },
-    keepLiveChat: { ask: 'Keep live chat open?', done: 'Live chat stays open', kept: 'Closed on start', about: 'live chat', change: { hideLiveChat: false } }
+    keepLiveChat: { ask: 'Keep live chat open?', done: 'Live chat stays open', kept: 'Closed on start', about: 'live chat', change: { hideLiveChat: false } },
+    closeLiveChat: { ask: 'Always close live chat?', done: 'Live chat stays closed', kept: 'Live chat stays open', about: 'live chat in theater', change: { closeChatInTheater: true } },
+    keepVideoReturn: { ask: 'Keep Back to video?', done: 'Back to video stays', kept: 'Back to video is off', about: 'Back to video', otherwise: { videoReturnEnabled: false } },
+    keepTimeReturn: { ask: 'Keep Back to timestamp?', done: 'Back to timestamp stays', kept: 'Back to timestamp is off', about: 'Back to timestamp', otherwise: { timeReturnEnabled: false } }
   };
 
   let hints = 0;
   let timer = 0;
+
+  // The video that already had its question.
+  let askedOn = '';
 
   /** @type {{key: string, button: OfferButton}|null} */
   let open = null;
@@ -36,33 +54,39 @@
 
   const player = () => document.querySelector('#movie_player');
 
+  const video = () => new URLSearchParams(location.search).get('v') || location.pathname;
+
+  const answered = () => open?.button.face === 'yes' || open?.button.face === 'kept';
+
   function close() {
     open?.button.root.remove();
     open = null;
   }
 
-  /** @param {string} key @param {OfferButton} button */
-  function place(key, button) {
+  /** @param {string} name @param {OfferButton} button */
+  function place(name, button) {
     const host = player();
 
     // One thing at a time: a question waits for its answer. An answer makes way for the next question.
-    if (open && (!open.button.root.isConnected || open.button.face === 'yes' || open.button.face === 'kept')) close();
+    if (open && (!open.button.root.isConnected || answered())) close();
 
     if (!host || host.querySelector(':scope > .yugen-offer') || host.classList.contains('ad-showing')) return false;
     button.root.classList.add('yugen-moment', 'makes-room');
     button.root.classList.toggle('lowered', page.classList.contains('ytzt-reveal-header'));
     host.append(button.root);
-    open = { key, button };
+    open = { key: name, button };
     window.setTimeout(() => button.root.classList.add('with-controls'), READ);
 
     return true;
   }
 
-  /** @param {string} key */
-  function ask(key) {
-    if (!decisions.open(key) || (open?.key === key && open.button.root.isConnected)) return;
-    const { change, otherwise, ...words } = QUESTIONS[key];
+  /** @param {string} name @param {boolean} [follows] Right after another one, which it belongs to. */
+  function ask(name, follows = false) {
+    if (!decisions.may(name) || (!follows && askedOn === video()) || (open?.key === name && open.button.root.isConnected)) return;
+    const { change, otherwise, ...words } = QUESTIONS[name];
     let undo = () => {};
+
+    if (name === 'startInYugen' && decisions.value('zenShortcut') === 't') words.kept = `${T} brings it back`;
 
     const button = window.createOfferButton({
       ...words, hide: '', show: '', eye: null, choices: ['Yes', 'No'], still: decisions.still,
@@ -71,27 +95,41 @@
           undo();
           button.setFace('choose');
         } else {
-          undo = decisions.settle(key, part === 'this' ? change : otherwise);
+          undo = decisions.settle(name, part === 'this' ? change : otherwise);
           button.setFace(part === 'this' ? 'yes' : 'kept');
         }
+      },
+      gone() {
+        const yes = button.face === 'yes';
+
+        if (open?.button === button) close();
+        else button.root.remove();
+
+        // Yūgen mode on every video is worth the easier key.
+        if (name === 'startInYugen' && yes && isYugen() && decisions.value('zenShortcut') !== 't') ask('useT', true);
       }
     });
 
-    if (place(key, button)) requestAnimationFrame(() => button.setFace('choose'));
+    if (!place(name, button)) return;
+    askedOn = video();
+    decisions.asked(name);
+    requestAnimationFrame(() => button.setFace('choose'));
   }
 
-  function hint() {
-    if (!decisions.open('startInYugen') || hints >= HINT_LIMIT || isYugen()) return;
+  // An invitation, not a question: one button, and all of the pill presses it.
+  function invite() {
+    if (!decisions.may('startInYugen', { daily: false }) || hints >= HINT_LIMIT || isYugen()) return;
 
-    const button = window.createOfferButton({
-      own: 'Try Yūgen, T', hide: 'Try Yūgen', show: '', eye: null, ask: '', done: '', about: 'Yūgen', still: decisions.still,
-      press() {
-        close();
-        window.yugenToggle?.();
-      }
+    const button = window.createOfferButton({ hide: '', show: '', eye: null, ask: 'Yūgen mode', done: '', about: 'Yūgen mode', choices: ['Try', ''], still: decisions.still, press() {} });
+
+    button.root.classList.add('yugen-try');
+    button.root.addEventListener('click', () => {
+      close();
+      window.yugenToggle?.();
     });
 
     if (!place('try', button)) return;
+    requestAnimationFrame(() => button.setFace('choose'));
     hints += 1;
     void local.set({ [HINTS]: hints }).catch(() => {});
   }
@@ -103,7 +141,7 @@
     if (location.pathname !== '/watch' || !(decisions.open('startInTheater') || decisions.open('startInYugen'))) return;
     timer = window.setTimeout(() => {
       if (open?.button.root.isConnected || isYugen()) return;
-      const theater = decisions.open('startInTheater') && decisions.value('autoZen') && decisions.value('startupMode') === 'theater';
+      const theater = decisions.may('startInTheater') && decisions.value('autoZen') && decisions.value('startupMode') === 'theater';
 
       // An ad is playing, the tab is in the back, or theater is still on its way.
       if (document.hidden || player()?.classList.contains('ad-showing') || (theater && !document.querySelector('ytd-watch-flexy[theater]'))) {
@@ -111,7 +149,7 @@
       } else if (theater) {
         ask('startInTheater');
       } else {
-        hint();
+        invite();
       }
     }, 2500);
   }
@@ -134,8 +172,16 @@
     if (entered) {
       if (open?.key === 'try' || open?.button.face === 'choose') close();
 
-      // Started by itself: nothing was tried. Otherwise the change of mode is let finish first.
-      if (decisions.value('startupMode') !== 'zen' || !decisions.value('autoZen')) window.setTimeout(() => { if (isYugen()) ask('startInYugen'); }, 900);
+      // The change of mode is let finish first.
+      window.setTimeout(() => {
+        if (!isYugen()) return;
+        const byItself = decisions.value('startupMode') === 'zen' && decisions.value('autoZen') === true;
+
+        // Started by itself: nothing was tried.
+        if (!byItself && decisions.may('startInYugen')) ask('startInYugen');
+        // Asked before, and here again: the easier key may be welcome.
+        else if (!decisions.may('startInYugen', { daily: false }) && !(byItself && decisions.open('startInYugen')) && decisions.value('zenShortcut') !== 't') ask('useT');
+      }, 900);
     } else if (bar && decisions.value('hideHeader')) {
       ask('keepTopBar');
     } else if (chat && decisions.value('hideLiveChat')) {
@@ -143,15 +189,60 @@
     }
   }
 
+  // Live chat closed in theater with YouTube's own button. In Yūgen mode it has its own setting.
+  let navigated = 0;
+
+  /** @type {Element|null} */
+  let host = null;
+
+  const chats = new MutationObserver(() => {
+    const frame = host?.querySelector('ytd-live-chat-frame#chat');
+
+    // Not one that leaves with its video, or that Yūgen closed itself.
+    if (!host || host.hasAttribute('live-chat-present-and-expanded') || !host.hasAttribute('theater') || !frame?.hasAttribute('collapsed')) return;
+
+    if (!isYugen() && performance.now() - navigated > 3000 && !document.fullscreenElement && !decisions.value('closeChatInTheater')) ask('closeLiveChat');
+  });
+
+  function watchChat() {
+    const next = location.pathname === '/watch' ? document.querySelector('ytd-watch-flexy') : null;
+
+    if (next === host) return;
+    chats.disconnect();
+    host = next;
+
+    if (host) chats.observe(host, { attributes: true, attributeFilter: ['live-chat-present-and-expanded'] });
+  }
+
+  // From the Back buttons (watch-returns.js): used, or passed over.
+  /** @type {Window['yugenReturn']} */
+  window.yugenReturn = (which, used) => {
+    const name = which === 'video' ? 'keepVideoReturn' : 'keepTimeReturn';
+
+    if (!decisions.may(name)) return;
+
+    if (used || decisions.ignored(name) >= IGNORED) ask(name);
+  };
+
   new MutationObserver(changed).observe(page, { attributes: true, attributeFilter: ['class'] });
-  document.addEventListener('yt-navigate-start', close);
-  document.addEventListener('yt-navigate-finish', () => opened());
+  document.addEventListener('yt-navigate-start', () => {
+    navigated = performance.now();
+    close();
+  });
+  document.addEventListener('yt-navigate-finish', () => {
+    navigated = performance.now();
+    watchChat();
+    opened();
+  });
 
   local.get(HINTS).then((stored) => { hints = Number(stored?.[HINTS]) || 0; }, () => {});
+  globalThis.chrome.storage.onChanged?.addListener((changes, area) => {
+    if (area === 'local' && changes[HINTS]) hints = Number(changes[HINTS].newValue) || 0;
+  });
   decisions.listen((keys) => {
     if (!keys.length) opened();
 
     // Answered in the popup or another tab, or everything was switched off.
-    if (open && open.button.face !== 'yes' && open.button.face !== 'kept' && !decisions.open(open.key === 'try' ? 'startInYugen' : open.key)) close();
+    if (open && !answered() && !decisions.open(open.key === 'try' ? 'startInYugen' : open.key)) close();
   });
 })();

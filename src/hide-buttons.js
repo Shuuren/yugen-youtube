@@ -16,6 +16,9 @@
     { key: 'hideComments', part: 'ytd-watch-flexy ytd-comments#comments', head: 'ytd-comments-header-renderer', beside: '', name: 'Comments', done: 'Comments are hidden', kept: 'Comments stay' }
   ];
 
+  // The pointer passes over the page all the time. This long is looking at it.
+  const LOOKED = 1000;
+
   // What is left of a hidden part while Undo is there.
   const ROW = 48;
 
@@ -23,6 +26,13 @@
 
   /** @type {Map<string, Shown>} */
   const shown = new Map();
+
+  /** @type {Map<string, number>} */
+  const looking = new Map();
+
+  // Counted on this video already.
+  /** @type {Set<string>} */
+  const looked = new Set();
 
   /** @param {string} key */
   function remove(key) {
@@ -34,58 +44,19 @@
     for (const key of Array.from(shown.keys())) remove(key);
   }
 
-  /** Everything on the page that stands below, down to the end of the column. @param {Element} row */
-  function below(row) {
-    /** @type {HTMLElement[]} */
-    const found = [];
-
-    for (let level = /** @type {Element|null} */ (row); level && level.id !== 'primary-inner' && level.localName !== 'ytd-watch-flexy'; level = level.parentElement) {
-      for (let next = level.nextElementSibling; next; next = next.nextElementSibling) if (next instanceof HTMLElement && next.offsetHeight) found.push(next);
-    }
-
-    return found;
-  }
-
-  /**
-   * The page closes up, or opens, at once. What stands below is then moved
-   * from where it was, with transforms only.
-   * @param {Shown} entry @param {() => void} change
-   */
-  function slide({ row, part }, change) {
-    const moving = decisions.still() ? [] : below(row).filter((element) => element !== part && !element.contains(part));
-    const before = moving.map((element) => element.getBoundingClientRect().top);
-    const scrolled = scrollY;
-    row.style.marginBottom = '';
-    change();
-
-    // A shorter page scrolls back, and the button would leave the pointer. The row keeps that much room.
-    const lost = scrolled - Math.min(scrolled, document.documentElement.scrollHeight - innerHeight);
-
-    if (lost > 0) row.style.marginBottom = `${Math.ceil(lost)}px`;
-
-    if (scrollY !== scrolled) scrollTo(0, scrolled);
-    const moves = moving.map((element, index) => before[index] - element.getBoundingClientRect().top);
-
-    moving.forEach((element, index) => {
-      // Never further than a screen: a long list of comments would fly in.
-      const by = Math.max(-innerHeight, Math.min(innerHeight, moves[index]));
-
-      if (Math.abs(by) > 1) element.animate({ transform: [`translateY(${by}px)`, 'none'] }, { duration: 460, easing: 'cubic-bezier(.3, 0, .1, 1)' });
-    });
-  }
-
   /** @param {Shown} entry @param {boolean} hidden */
   function fold(entry, hidden) {
     const { row, button, part, spot } = entry;
 
-    slide(entry, () => {
+    row.style.marginBottom = '';
+    window.offerSlide(row, decisions.still(), () => {
       // The Extra's own rule hides the part a moment later. This is the same, at once.
       part.classList.toggle('yugen-part-hidden', hidden);
       row.style.height = hidden ? `${ROW}px` : '';
       row.classList.toggle('gone', hidden);
       button.root.style.top = `${hidden ? (ROW - 32) / 2 : spot.top}px`;
       button.root.style.right = `${hidden ? 0 : spot.right}px`;
-    });
+    }, part);
 
     if (!hidden && !decisions.still()) part.animate({ opacity: [0, 1] }, { duration: 260, easing: 'ease-out' });
   }
@@ -126,6 +97,9 @@
           if (press === 'this') fold(entry, true);
           entry.button.setFace(press === 'this' ? 'yes' : 'kept');
         }
+      },
+      gone() {
+        if (shown.get(item.key) === entry) window.offerSlide(row, decisions.still(), () => remove(item.key), part);
       }
     });
 
@@ -152,6 +126,22 @@
     shown.set(item.key, entry);
   }
 
+  /** Seen on three videos without an answer, it no longer comes out. @param {string} key @param {boolean} near */
+  function look(key, near) {
+    if (!near) {
+      window.clearTimeout(looking.get(key));
+      looking.delete(key);
+    } else if (!looking.has(key) && !looked.has(key)) {
+      looking.set(key, window.setTimeout(() => {
+        looking.delete(key);
+
+        if (shown.get(key)?.button.face !== 'choose') return;
+        looked.add(key);
+        decisions.asked(key, { daily: false });
+      }, LOOKED));
+    }
+  }
+
   /** The button comes out over the part, or its heading, and over itself. @param {EventTarget|null} target */
   function point(target) {
     if (!(target instanceof Element) || location.pathname !== '/watch') return;
@@ -161,9 +151,11 @@
       const part = target.closest(item.part);
       const over = part instanceof HTMLElement && (!item.head || Boolean(target.closest(item.head)));
 
-      if (over && decisions.open(item.key)) show(item, part);
+      if (over && (shown.has(item.key) || decisions.may(item.key, { daily: false }))) show(item, part);
       const entry = shown.get(item.key);
-      entry?.row.classList.toggle('near', over || own === entry.row);
+      const near = Boolean(entry) && (over || own === entry.row);
+      entry?.row.classList.toggle('near', near);
+      look(item.key, near);
     }
   }
 
@@ -172,6 +164,7 @@
   document.addEventListener('yt-navigate-start', () => {
     for (const { part } of shown.values()) part.classList.remove('yugen-part-hidden');
     clear();
+    looked.clear();
   });
 
   // Changed in the popup or another tab, not by a press here: the button gives way.

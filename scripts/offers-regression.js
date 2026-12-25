@@ -248,7 +248,21 @@ async function main() {
   const names = read('popup/offers.js');
   const questions = Array.from(read('src/moments.js').matchAll(/^ {4}(\w+): \{ ask: /gm), ([, key]) => key);
   const own = Array.from(read('src/hide-buttons.js').matchAll(/key: '(\w+)'/g), ([, key]) => key);
-  assert(questions.length === 4 && [...questions, ...own].every((key) => names.includes(`${key}: `)), 'a question has no name in the popup');
+  assert(questions.length === 8 && [...questions, ...own].every((key) => names.includes(`${key}: `)), 'a question has no name in the popup');
+
+  // Three questions a day, whatever they are about. A new day has room again.
+  const full = await harness({ kept: { extrasOffersMemory: { asked: { useT: 1, hideShorts: 1, hideMixes: 1 }, day: new Date().toDateString(), today: 3 } } });
+  await full.tap(full.press);
+  const tomorrow = await harness({ kept: { extrasOffersMemory: { asked: { useT: 1 }, day: 'yesterday', today: 3 } } });
+  await tomorrow.tap(tomorrow.press);
+  assert(full.offers.length === 0 && tomorrow.offers.length === 1 && tomorrow.local.extrasOffersMemory.today === 1, 'the limit for a day does not hold, or does not end');
+
+  // Once it left by itself YouTube's button has its place back, and the answer stays.
+  const left = await harness();
+  await left.tap(left.press);
+  left.offers[0].words.press('any');
+  left.offers[0].words.gone();
+  assert(!left.offers[0].root.isConnected && !left.native.classes.has('yugen-offer-stands-in') && left.sync.decided[0] === 'hideEndScreen', 'an answered button did not make way');
 
   // The switch is a setting: saved, exported and on by default.
   assert(/id="extrasOffers"/.test(read('popup/popup.html')) && /extrasOffers: true/.test(read('popup/transfer.js')), 'the switch is missing from the popup or the settings file');

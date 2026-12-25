@@ -684,8 +684,8 @@ function createStorage(initialSettings, shouldRejectGet = false) {
           return Promise.reject(new Error('storage read failed'));
         }
 
-        // Nearly every test here is about Yūgen mode, so it starts in it, and nothing asks questions.
-        return Promise.resolve({ ...defaults, startupMode: 'zen', extrasOffers: false, ...initialSettings });
+        // Nearly every test here is about Yūgen mode with everything on, so it starts in it, and nothing asks questions.
+        return Promise.resolve({ ...defaults, startupMode: 'zen', zenShortcut: 't', theaterOnLoad: true, extrasOffers: false, ...initialSettings });
       },
       set(values) {
         writes.push(values);
@@ -919,9 +919,13 @@ function hasClass(harness, className) {
 
 async function testStartupAndShortcut() {
   const rejected = await createHarness({}, true);
-  const rejectedEvent = rejected.dispatch('keydown');
+  const untouched = rejected.dispatch('keydown');
+  rejected.dispatch('keyup');
   await rejected.settle();
-  // Without settings it is the default, theater, so T turns Yūgen mode on.
+  assert(!untouched.defaultPrevented && !hasClass(rejected, 'ytzt-watch-page'), 'without settings T was taken from YouTube');
+  const rejectedEvent = rejected.dispatch('keydown', { shiftKey: true });
+  await rejected.settle();
+  // Without settings it is the default, theater, so Shift+T turns Yūgen mode on.
   assert(hasClass(rejected, 'ytzt-watch-page'), 'startup read rejection did not bind shortcut events');
   assert(rejectedEvent.defaultPrevented, 'bound shortcut did not prevent YouTube after read rejection');
 
@@ -990,6 +994,13 @@ async function testStartupAndShortcutChoices() {
 
   assert(/startupMode: 'theater',/.test(fs.readFileSync(path.join(__dirname, '../src/content.js'), 'utf8')) && /startupMode: 'theater',/.test(fs.readFileSync(path.join(__dirname, '../popup/popup.js'), 'utf8')) && /startupMode: 'theater',/.test(fs.readFileSync(path.join(__dirname, '../popup/transfer.js'), 'utf8')),
     'a new user does not start in theater everywhere');
+
+  // What a new user has: T is YouTube's own, and nothing of YouTube's is changed before they agree.
+  for (const file of ['src/content.js', 'popup/popup.js', 'popup/transfer.js']) {
+    const text = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+    assert(/zenShortcut: 'shift-t',/.test(text) && /theaterOnLoad: false,/.test(text) && /closeChatInTheater: false,/.test(text), `${file} has other defaults`);
+  }
+
   const native = await createHarness({ startupMode: 'theater', hideLiveChat: false });
   const flexy = native.document.createElement('ytd-watch-flexy');
   const button = native.document.createElement('button');
@@ -2778,7 +2789,15 @@ async function testHeaderAndReading() {
   harness.document.fullscreenElement = null;
   harness.dispatch('fullscreenchange');
   harness.dispatch('keydown');
-  assert(!pill() && !search(), 'leaving Zen kept page controls');
+  await harness.settle();
+  assert(pill() && !pill().hidden && !search() && hasClass(harness, 'ytzt-returns'), 'Back to video did not stay in theater mode');
+  const back = escape();
+  assert(back.defaultPrevented && harness.pageScrollY === 0, 'Esc in theater did not return to the video');
+  scroll(900);
+  harness.document.querySelector('ytd-watch-flexy').removeAttribute('theater');
+  await harness.settle();
+  await harness.settle();
+  assert(!pill() && !hasClass(harness, 'ytzt-returns'), 'the default view kept the Back button');
 }
 
 async function testPanelMotion() {
@@ -4070,8 +4089,8 @@ async function testTheaterCookie() {
     seed('');
     const fresh = await createHarness({ hideLiveChat: false });
     const held = fresh.document.cookieWrites.at(-1) || '';
-    assert(fresh.document.cookie === 'wide=1' && held.includes('domain=.youtube.com') && held.includes('max-age=31536000'),
-      'auto-start did not hold YouTube\'s theater cookie for a year');
+    assert(fresh.document.cookie === 'wide=1' && held.includes('domain=.youtube.com') && !held.includes('max-age'),
+      'auto-start did not hold YouTube\'s theater cookie until the browser closes');
     assert(fresh.storage.local.values.theaterCookieOrigin === '', 'the missing cookie was not saved as the one to restore');
     fresh.storage.emit({ theaterOnLoad: { newValue: false } });
     await fresh.settle();

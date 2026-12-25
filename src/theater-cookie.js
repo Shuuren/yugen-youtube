@@ -1,19 +1,16 @@
 // Start in → Load videos in theater. YouTube keeps its theater choice in the
 // wide cookie: its size button writes wide=1 or wide=0, and a watch page built
 // with wide=1 is in theater before it paints. Clicking into theater after the
-// page appears moves the whole page, so while auto-start wants theater the
-// cookie stays at 1. The value it had before is kept in local storage and put
-// back when the switch or auto-start is turned off.
+// page appears moves the whole page, so once the viewer said yes to a start
+// mode the cookie stays at 1. The value it had before is kept in local storage
+// and put back when the switch or auto-start is turned off.
 //
 // A page that was already requested when this runs keeps YouTube's layout, and
-// content.js clicks it into theater as before. Without permissions beyond
-// storage, a removed extension cannot reset the cookie; YouTube's own size
-// button does, once.
+// content.js clicks it into theater as before. It lasts until the browser is
+// closed, as YouTube's own does: without permissions beyond storage, a removed
+// extension cannot reset it.
 
 const THEATER_COOKIE_ORIGIN = 'theaterCookieOrigin';
-
-// A year, refreshed on every YouTube page, so a browser restart starts in theater.
-const THEATER_COOKIE_AGE = 31536000;
 
 window.createTheaterCookie = function createTheaterCookie() {
   const local = globalThis.chrome?.storage?.local;
@@ -47,7 +44,7 @@ window.createTheaterCookie = function createTheaterCookie() {
         void local?.set({ [THEATER_COOKIE_ORIGIN]: origin })?.catch?.(() => {});
       }
 
-      write('1', `; max-age=${THEATER_COOKIE_AGE}`);
+      write('1', '');
 
       return;
     }

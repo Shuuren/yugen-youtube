@@ -163,7 +163,7 @@ function setKeyed(id, text) {
 
 /** @param {import('./popup.js').PopupSettings} settings */
 function updateSettingsSummary(settings) {
-  const key = SHORTCUT_LABELS[settings.zenShortcut] || 'T';
+  const key = SHORTCUT_LABELS[settings.zenShortcut] || 'Shift+T';
   setKeyed('auto-status', settings.autoZen ? 'Starts on every video' : `Press [[${key}]] on a video to start`);
   const startupHelp = document.getElementById('startup-help');
 

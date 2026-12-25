@@ -60,6 +60,14 @@
   .words { position: relative; }
   .quiet { color: #606060; }
 
+  /* A key, with a lower edge: a lone T should read as a key and not as a letter. */
+  kbd { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 17px; height: 17px; margin: 0 1px; padding: 0 5px 1px; border-radius: 4px; background: #f4f4f4; box-shadow: inset 0 0 0 1px #00000024, inset 0 -2px 0 #0000001f; color: #0f0f0f; font: 500 11px/1 Roboto, Arial, sans-serif; vertical-align: middle; translate: 0 -1px; }
+
+  /* The time that is left. Over the white, under the words. Close to the button counts as on it. */
+  .clock { position: absolute; z-index: -1; inset: 0 auto 0 0; overflow: hidden; border-radius: calc(var(--tall) / 2) 0 0 calc(var(--tall) / 2); pointer-events: none; }
+  .clock i { position: absolute; inset: 0; background: #00000026; transform-origin: 0 50%; }
+  &:has(> .clock)::before { content: ""; position: absolute; z-index: -2; inset: -12px -14px; }
+
   .mark { flex: none; width: 21px; }
   .mark[data-shows="eye"] { width: 16px; }
   .mark > * { position: absolute; top: 50%; left: 0; translate: 0 -50%; opacity: 0; transform: scale(.6); transition: transform 240ms ease-out, opacity 180ms ease; }
@@ -111,9 +119,9 @@ html:not([dark]) .yugen-offer-row > .yugen-offer { --fill: #f2f2f2; }
 ytd-rich-grid-renderer:has(> .yugen-offer-spot) { position: relative; }
 html:not([dark]) .yugen-offer-spot > .yugen-offer { --fill: #f2f2f2; }
 
-/* On the video it comes and goes with the controls, as everything YouTube puts there. After the end there is nothing to cover. */
+/* On the video it comes and goes with the controls, as everything YouTube puts there, but not from under the pointer. After the end there is nothing to cover. */
 .yugen-offer.with-controls { transition: opacity 200ms ease; }
-.ytp-autohide:not(.ended-mode) > .yugen-offer.with-controls:not(:has(:focus-visible)) { opacity: 0; pointer-events: none; }
+.ytp-autohide:not(.ended-mode) > .yugen-offer.with-controls:not(:hover, :has(:focus-visible)) { opacity: 0; pointer-events: none; }
 
 /* YouTube's "i" button comes out in this corner on videos with info cards, 36 px wide. A card itself takes the whole corner. */
 #movie_player:has(.ytp-cards-button:not([style*="display: none"])) > .yugen-offer.makes-room { margin-right: 44px; }
@@ -124,10 +132,15 @@ html:not([dark]) .yugen-offer-spot > .yugen-offer { --fill: #f2f2f2; }
 .yugen-moment { top: 12px; right: 12px; }
 html.ytzt-hide-header .yugen-moment.lowered { top: 68px; }
 
+/* The invitation to try Yūgen mode: all of it is the button. */
+.yugen-try { cursor: pointer; }
+@media (hover: hover) { .yugen-try:hover .choice > .behind { background: #00000024; } }
+
 /* Hide buttons of ours (hide-buttons.js): a row of no height above the part, the button over its corner. */
 .yugen-hide-row { position: relative; z-index: 3; height: 0; }
 .yugen-hide-row > .yugen-offer { z-index: 0; opacity: 0; pointer-events: none; transition: opacity 140ms ease; }
-.yugen-hide-row:is(.near, .gone, :has(:focus-visible)) > .yugen-offer { opacity: 1; pointer-events: auto; }
+/* Answered, it stays until it leaves by itself. */
+.yugen-hide-row:is(.near, .gone, :has(:focus-visible), :has(> [data-face="yes"], > [data-face="kept"])) > .yugen-offer { opacity: 1; pointer-events: auto; }
 .yugen-part-hidden { display: none !important; }
 
 /* On the white page, as above. The description has a grey box of its own, where white shows. */

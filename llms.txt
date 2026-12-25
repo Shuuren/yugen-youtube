@@ -24,7 +24,7 @@ It prints one line:
 
 The last step belongs to the user: Chrome 137 and later has no command that adds an extension. Don't judge by the store page itself, which answers 200 for extensions that don't exist.
 
-To check, open a YouTube video. It opens in theater mode, and `T` turns Yūgen mode on and off.
+To check, open a YouTube video. It opens in theater mode, and `Shift+T` turns Yūgen mode on and off.
 
 To update a `FOLDER` install, run the command again and press reload on Yūgen's card in `chrome://extensions`. Settings stay.
 
@@ -32,8 +32,8 @@ For automated tests, Chromium and Chrome for Testing still accept `--load-extens
 
 ## Use
 
-- `T`: Yūgen mode
-- `Shift+T`: theater mode
+- `Shift+T`: Yūgen mode
+- `T`: theater mode, as on YouTube. They can be swapped in the settings
 - `Esc`: back the way you came
 - `/`: search, even with the header hidden
 

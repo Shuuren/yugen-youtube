@@ -46,14 +46,14 @@
             <div class="card">
               <label class="row">
                 <span class="text"><strong>Load videos in theater<button type="button" class="info-mark" aria-label="About Load videos in theater" aria-expanded="false" aria-controls="theater-load-info"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7"/><path d="M8 7.2v4M8 4.7v.1"/></svg></button></strong><small>The page doesn't jump as a video opens</small></span>
-                <span class="info-bubble" id="theater-load-info" role="tooltip" hidden>Turns on YouTube's own theater setting, the one its theater button saves, so videos open in theater from the first frame. Turning this or auto-start off puts your previous setting back. If you remove Yūgen while it's on, press YouTube's theater button once.</span>
+                <span class="info-bubble" id="theater-load-info" role="tooltip" hidden>Turns on YouTube's own theater setting, the one its theater button saves, so videos open in theater from the first frame. Turning this or auto-start off puts your previous setting back. It lasts until you close the browser.</span>
                 <input type="checkbox" id="theaterOnLoad" role="switch">
               </label>
             </div>
           </fieldset>
           <fieldset class="group">
             <legend>
-              Hide
+              Hide in Yūgen mode
             </legend>
             <div class="card">
               <div class="row nav split">
@@ -196,8 +196,12 @@
           <div class="page" data-page="chat" data-title="Live chat" data-preview="layout" hidden>
             <div class="card">
               <label class="row">
-                <span class="text"><strong>Close live chat on start</strong><small>A chat you reopen stays open</small></span>
+                <span class="text"><strong>Close live chat on start</strong><small>In Yūgen mode. A chat you reopen stays open</small></span>
                 <input type="checkbox" data-mirror="hideLiveChat" role="switch">
+              </label>
+              <label class="row">
+                <span class="text"><strong>Close it in theater too</strong><small>YouTube's theater mode</small></span>
+                <input type="checkbox" id="closeChatInTheater" role="switch">
               </label>
             </div>
           </div>
@@ -304,12 +308,12 @@
               </legend>
               <div class="card list">
                 <label class="row option">
-                  <span class="text"><strong>T</strong><small>Shift+T for theater mode</small></span>
-                  <input type="radio" name="zenShortcut" value="t">
-                </label>
-                <label class="row option">
                   <span class="text"><strong>Shift+T</strong><small>T for theater mode</small></span>
                   <input type="radio" name="zenShortcut" value="shift-t">
+                </label>
+                <label class="row option">
+                  <span class="text"><strong>T</strong><small>Shift+T for theater mode</small></span>
+                  <input type="radio" name="zenShortcut" value="t">
                 </label>
               </div>
             </fieldset>

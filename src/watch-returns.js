@@ -34,6 +34,9 @@ window.createWatchReturns = function createWatchReturns(watch) {
     let saved = null;
     let revealedAt = -1;
     let introTimer = 0;
+    // It was there on this way down, and was the way back up.
+    let offered = false;
+    let used = false;
     // Videos on this page that already showed the label.
     const introduced = new Set();
 
@@ -93,6 +96,13 @@ window.createWatchReturns = function createWatchReturns(watch) {
     }
 
     function leave() {
+      // Back at the top: with the button, or by hand past it.
+      if (offered && window.scrollY < 1) {
+        if (watch.active) window.yugenReturn?.('video', used);
+        offered = false;
+        used = false;
+      }
+
       revealedAt = -1;
       window.clearTimeout(introTimer);
       introTimer = 0;
@@ -132,6 +142,7 @@ window.createWatchReturns = function createWatchReturns(watch) {
 
       // Settle the shape while still hidden, so a return never replays a fold.
       if (first) {
+        offered = true;
         revealedAt = window.scrollY;
         const intro = nextIntro();
         window.clearTimeout(introTimer);
@@ -183,9 +194,11 @@ window.createWatchReturns = function createWatchReturns(watch) {
       window.scrollTo({ top, behavior: reduced || !watch.animations ? 'instant' : 'smooth' });
     }
 
-    /** @param {ReturnType<typeof capture>} [position] */
-    function up(position = capture()) {
+    /** @param {ReturnType<typeof capture>} [position] @param {boolean} [chosen] */
+    function up(position = capture(), chosen = true) {
       saved = position;
+      used = chosen;
+      offered = offered && chosen;
       hide();
       const movie = player();
 
@@ -214,6 +227,8 @@ window.createWatchReturns = function createWatchReturns(watch) {
       window.clearTimeout(introTimer);
       introTimer = 0;
       revealedAt = -1;
+      offered = false;
+      used = false;
       saved = null;
       pill?.remove();
       pill = null;
@@ -287,6 +302,7 @@ window.createWatchReturns = function createWatchReturns(watch) {
       if (!video || origin === null || origin >= video.duration) return;
       video.currentTime = origin;
       reset();
+      window.yugenReturn?.('time', true);
 
       if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'instant' });
       const movie = video.closest('#movie_player');
@@ -298,7 +314,10 @@ window.createWatchReturns = function createWatchReturns(watch) {
       window.clearTimeout(expiry);
 
       if (notice && document.activeElement !== notice && !notice.matches(':hover')) {
-        expiry = window.setTimeout(hideNotice, 6500);
+        expiry = window.setTimeout(() => {
+          hideNotice();
+          window.yugenReturn?.('time', false);
+        }, 6500);
       }
     }
 
@@ -440,7 +459,7 @@ window.createWatchReturns = function createWatchReturns(watch) {
 
       if (document.fullscreenElement || video !== media() || Math.abs(video.currentTime - time) < 0.5) return;
 
-      if (line) readingReturn.up(line);
+      if (line) readingReturn.up(line, false);
 
       // Back to timestamp is off: keep Back to comments, skip the time.
       if (watch.timeReturn === 'off') return reset();

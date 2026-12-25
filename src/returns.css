@@ -12,7 +12,7 @@ html[dark] .ytzt-back-video {
 }
 
 /* The page button floats outside Search and the comment list. */
-html.ytzt-watch-page:not(:fullscreen, :-webkit-full-screen-ancestor) .ytzt-back-video:not([hidden]) {
+html.ytzt-returns:not(:fullscreen, :-webkit-full-screen-ancestor) .ytzt-back-video:not([hidden]) {
   position: fixed;
   z-index: 2147483644;
   top: calc(var(--ytd-toolbar-height, 56px) + 8px);
@@ -140,7 +140,7 @@ html.ytzt-watch-page.ytzt-hide-header:not(.ytzt-reading-header, .ytzt-reveal-hea
 
 /* A long comment count can put Sort by past the centre at tablet widths. */
 @media (max-width: 799px) {
-  html.ytzt-watch-page:not(:fullscreen, :-webkit-full-screen-ancestor) .ytzt-back-video:not([hidden]) {
+  html.ytzt-returns:not(:fullscreen, :-webkit-full-screen-ancestor) .ytzt-back-video:not([hidden]) {
     left: auto;
     right: 102px;
     transform: none;
@@ -161,7 +161,7 @@ html.ytzt-watch-page.ytzt-hide-header:not(.ytzt-reading-header, .ytzt-reveal-hea
 }
 
 @media (max-width: 590px) {
-  html.ytzt-watch-page:not(:fullscreen, :-webkit-full-screen-ancestor) .ytzt-back-video:not([hidden]) {
+  html.ytzt-returns:not(:fullscreen, :-webkit-full-screen-ancestor) .ytzt-back-video:not([hidden]) {
     right: 78px;
     font-size: 12.5px;
   }
@@ -169,7 +169,7 @@ html.ytzt-watch-page.ytzt-hide-header:not(.ytzt-reading-header, .ytzt-reveal-hea
 
 /* Leave the native comment count and Sort by in place on compact pages. */
 @media (max-width: 479px) {
-  html.ytzt-watch-page:not(:fullscreen, :-webkit-full-screen-ancestor) .ytzt-back-video:not([hidden]) {
+  html.ytzt-returns:not(:fullscreen, :-webkit-full-screen-ancestor) .ytzt-back-video:not([hidden]) {
     right: 66px;
     font-size: 12px;
 
@@ -186,13 +186,13 @@ html.ytzt-watch-page.ytzt-hide-header:not(.ytzt-reading-header, .ytzt-reveal-hea
 }
 
 @media (max-width: 479px) and (not (any-pointer: coarse)) {
-  html.ytzt-watch-page:not(:fullscreen, :-webkit-full-screen-ancestor) .ytzt-back-video:not([hidden]) {
+  html.ytzt-returns:not(:fullscreen, :-webkit-full-screen-ancestor) .ytzt-back-video:not([hidden]) {
     top: calc(var(--ytd-toolbar-height, 56px) + 4px);
   }
 }
 
 /* Place undo over the picture, outside the native lists and control bar. */
-html.ytzt-watch-page:not(:fullscreen, :-webkit-full-screen-ancestor) #movie_player:not(.ad-showing, .ended-mode, .ytp-player-minimized, .ytp-settings-shown) .ytzt-playback-return {
+html.ytzt-returns:not(:fullscreen, :-webkit-full-screen-ancestor) #movie_player:not(.ad-showing, .ended-mode, .ytp-player-minimized, .ytp-settings-shown) .ytzt-playback-return {
   display: inline-flex;
   align-items: center;
   position: absolute !important;
@@ -234,7 +234,7 @@ html.ytzt-watch-page:not(:fullscreen, :-webkit-full-screen-ancestor) #movie_play
 
 /* Use the existing action line, never a new row. The label yields to
    native controls when a long timestamp or translation runs out of room. */
-html.ytzt-watch-page:not(:fullscreen, :-webkit-full-screen-ancestor) .ytzt-inline-return {
+html.ytzt-returns:not(:fullscreen, :-webkit-full-screen-ancestor) .ytzt-inline-return {
   display: inline-flex;
   flex: 0 1 auto;
   align-items: center;
@@ -263,15 +263,15 @@ html.ytzt-watch-page:not(:fullscreen, :-webkit-full-screen-ancestor) .ytzt-inlin
   }
 }
 
-html.ytzt-watch-page:not(:fullscreen, :-webkit-full-screen-ancestor) :is(#subheader chip-bar-view-model, #channel-info, #info-container) > .ytzt-inline-return {
+html.ytzt-returns:not(:fullscreen, :-webkit-full-screen-ancestor) :is(#subheader chip-bar-view-model, #channel-info, #info-container) > .ytzt-inline-return {
   margin-inline-start: auto;
 }
 
-html.ytzt-watch-page:not(:fullscreen, :-webkit-full-screen-ancestor) #info-container > .ytzt-inline-return {
+html.ytzt-returns:not(:fullscreen, :-webkit-full-screen-ancestor) #info-container > .ytzt-inline-return {
   height: 20px;
 }
 
-html.ytzt-watch-page:not(:fullscreen, :-webkit-full-screen-ancestor) ytd-menu-popup-renderer .ytzt-return-item {
+html.ytzt-returns:not(:fullscreen, :-webkit-full-screen-ancestor) ytd-menu-popup-renderer .ytzt-return-item {
   display: flex;
   align-items: center;
   gap: 12px;

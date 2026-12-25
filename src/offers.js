@@ -1,20 +1,13 @@
 // Offers: right after someone hides something on YouTube themselves, Yūgen
 // offers the Extra that always does it. Never before, and never on its own.
 //
-// Up to three times for each Extra and once per video; hiding it again after
-// Show brings the same question back. Leaving it alone is no answer. Yes and
-// no both are, and neither is asked again (decisions.js).
+// Once per video; hiding it again after Show brings the same question back.
+// decisions.js knows how often it may ask, and that an answer is the end of it.
 (() => {
   const catalog = globalThis.YUGEN_EXTRAS;
   const decisions = window.yugenDecisions;
-  const local = globalThis.chrome?.storage?.local;
 
-  if (!catalog || !decisions || !local) return;
-
-  const LIMIT = 3;
-
-  // How often each was asked, on this computer only. Not a setting: never exported.
-  const MEMORY = 'extrasOffersMemory';
+  if (!catalog || !decisions) return;
 
   /** @type {Record<string, {ask: string, done: string, kept: string, about: string}>} */
   const WORDS = {
@@ -42,9 +35,6 @@
 
   const MENU_ITEM = 'ytd-menu-service-item-renderer, yt-list-item-view-model, tp-yt-paper-item';
 
-  /** @type {Record<string, number>} */
-  let asked = {};
-
   // The page that already had its offer, and for what.
   let askedOn = '';
   let askedFor = '';
@@ -63,11 +53,7 @@
     if (!decisions.open(key)) return false;
 
     // Hidden, shown and hidden again: the same question, not a new one.
-    return askedOn === page() ? askedFor === key : (asked[key] || 0) < LIMIT;
-  }
-
-  function remember() {
-    void local.set({ [MEMORY]: { asked } }).catch(() => {});
+    return askedOn === page() ? askedFor === key : decisions.may(key);
   }
 
   function close() {
@@ -120,14 +106,21 @@
 
           button.setFace('choose', { native: shown() });
         }
+      },
+      // A row of ours closes, and what is below it comes up.
+      gone() {
+        const row = button.root.closest('.yugen-offer-row');
+
+        if (open?.button !== button) button.root.remove();
+        else if (row instanceof HTMLElement) window.offerSlide(row, decisions.still(), close);
+        else close();
       }
     });
 
     if (askedOn !== page()) {
       askedOn = page();
       askedFor = key;
-      asked[key] = (asked[key] || 0) + 1;
-      remember();
+      decisions.asked(key);
     }
 
     const displace = place(button.root);
@@ -326,16 +319,4 @@
   }, true);
 
   document.addEventListener('yt-navigate-start', close);
-
-  /** @param {{asked?: Record<string, number>}} [stored] */
-  function recall(stored = {}) {
-    asked = { ...stored.asked };
-  }
-
-  local.get(MEMORY).then((kept) => recall(kept[MEMORY]), () => {});
-
-  // Asked again from the popup, or answered in another tab.
-  globalThis.chrome.storage.onChanged?.addListener((changes, area) => {
-    if (area === 'local' && changes[MEMORY]) recall(changes[MEMORY].newValue);
-  });
 })();

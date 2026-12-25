@@ -1,14 +1,18 @@
 // Extras, Ask again: what was decided while browsing, and the way back.
 // The answers are the ordinary settings. This only forgets that they were
-// given (src/decisions.js), and how often each was asked (src/offers.js).
+// given and how often each was asked (src/decisions.js).
 (() => {
   const MEMORY = 'extrasOffersMemory';
 
   const HINTS = 'yugenHints';
 
+  // How often Back to video introduced itself (src/watch-returns.js).
+  const INTROS = 'backToVideoIntroCount';
+
   const NAMES = Object.entries({
     hideEndScreen: 'end screens', disableAutoplay: 'autoplay', hideShorts: 'Shorts', hideMerch: 'shopping', hideInfoCards: 'info cards', hideMixes: 'Mixes',
-    hideDescription: 'the description', hideComments: 'comments', startInTheater: 'theater', startInYugen: 'Yūgen mode', keepTopBar: 'the top bar', keepLiveChat: 'live chat'
+    hideDescription: 'the description', hideComments: 'comments', startInTheater: 'theater', startInYugen: 'Yūgen mode', useT: 'the T key', keepTopBar: 'the top bar', keepLiveChat: 'live chat',
+    closeLiveChat: 'live chat in theater', keepVideoReturn: 'Back to video', keepTimeReturn: 'Back to timestamp'
   });
 
   const LIMIT = 3;
@@ -32,7 +36,7 @@
   }
 
   async function forget() {
-    await Promise.all([sync.remove('decided'), local.remove([MEMORY, HINTS])]);
+    await Promise.all([sync.remove('decided'), local.remove([MEMORY, HINTS, INTROS])]);
   }
 
   again.addEventListener('click', async () => {

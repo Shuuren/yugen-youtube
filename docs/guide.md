@@ -4,8 +4,8 @@
 
 | Press | For |
 | --- | --- |
-| <img src="images/guide/key-t.png" height="76" alt="T"> | Yūgen mode |
-| <img src="images/guide/key-shift-t.png" height="76" alt="Shift + T"> | Theater mode |
+| <img src="images/guide/key-shift-t.png" height="76" alt="Shift + T"> | Yūgen mode |
+| <img src="images/guide/key-t.png" height="76" alt="T"> | Theater mode |
 | <img src="images/guide/key-esc.png" height="76" alt="Esc"> | Back the way you came |
 | <img src="images/guide/key-slash.png" height="76" alt="/"> | Search, even with the header hidden |
 
@@ -39,7 +39,7 @@ Choose which other distractions to hide.
 
 ![Shorts, notifications, the Home feed, Mixes and comments leave YouTube one by one.](images/guide/extras.webp)
 
-Yūgen asks about them where they are, so you don't have to look for them. Put the pointer on the comments and choose **Hide** or **Keep**. Hide an end screen, and it asks if it should always do that. Either answer is the end of it. **Decide as you browse** turns this off.
+Yūgen asks about them where they are, so you don't have to look for them. Put the pointer on the comments and choose **Hide** or **Keep**. Hide an end screen, and it asks if it should always do that. Either answer is the end of it, and a question you ignore three times stops too. **Decide as you browse** turns this off.
 
 ## Settings
 
@@ -51,12 +51,12 @@ Open Yūgen from the browser's toolbar.
 <summary>What each setting does</summary>
 
 - **Start automatically on every video** and **Start in**: open videos in Yūgen mode or theater mode, or leave them as YouTube opens them.
-- **Load videos in theater**: videos open in theater without the page jumping. If you remove Yūgen while this is on, YouTube stays in theater until you press its theater button once.
-- **Yūgen mode key**: use `Shift+T` instead, and `T` goes back to YouTube's theater mode.
+- **Load videos in theater**: videos open in theater without the page jumping. It uses YouTube's own theater setting until you close the browser.
+- **Yūgen mode key**: use `T` instead, and `Shift+T` for YouTube's theater mode.
 - **Queue and playlists**: open them in the player, leave them on the page, or hide them.
 - **Hide top bar** and **Reveal top bar**: turn the first off to keep the header in view. With only the second off, press `/` to search.
 - **Back to timestamp**: show it on the video, beside the timestamp you pressed, or both.
-- **Hide**: recommendations, and live chat when a video starts. A chat you reopen stays open.
+- **Hide in Yūgen mode**: recommendations, and live chat when a video starts. A chat you reopen stays open.
 - **Animations**: turn all of them off, or only some. They follow your system's Reduce Motion setting.
 - **Advanced**: export, import or reset your settings, and copy a report for a [bug you found](../../../issues/new/choose).
 

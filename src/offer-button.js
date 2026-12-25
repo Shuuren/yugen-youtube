@@ -4,7 +4,7 @@
 // when it appears and what a press does. The motion is in offer-text.js.
 
 (() => {
-const { OFFER_SPRING, commonRun, piece, roomAt } = window.offerMotion;
+const { OFFER_SPRING, commonRun, piece, plain, roomAt, write } = window.offerMotion;
 
 const OFFER_EYE = 'M1.6 8S4 3.6 8 3.6 14.4 8 14.4 8 12 12.4 8 12.4 1.6 8 1.6 8ZM8 6.1a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8ZM2.6 13.4 13.4 2.6';
 
@@ -33,6 +33,7 @@ window.createOfferButton = function createOfferButton(words) {
   // A decision of ours comes out under the pointer, ready to press.
   let face = words.own && words.choices ? 'choose' : words.hide ? 'youtube' : 'none';
   let changed = -Infinity;
+  let stay = () => {};
 
   /** @param {string} name @param {() => void} press */
   function button(name, press) {
@@ -54,7 +55,7 @@ window.createOfferButton = function createOfferButton(words) {
     const element = document.createElement('span');
     element.className = `words ${name}`;
     element.setAttribute('aria-hidden', 'true');
-    element.textContent = text;
+    write(element, text);
 
     return element;
   }
@@ -267,7 +268,9 @@ window.createOfferButton = function createOfferButton(words) {
       for (const { element, left, right } of units) {
         const spot = { left, right, shift };
         const sides = around(key, spot);
-        arrive(element, Math.max(length ? 20 : 70, roomAt(spot, sides.before, sides.after) - (soft ? 80 : 30)), soft);
+        // Where old letters go from the same line, new ones wait until they are gone.
+        const wait = !length ? 70 : before && before.sentence.length > length ? 95 : 20;
+        arrive(element, Math.max(wait, roomAt(spot, sides.before, sides.after) - (soft ? 80 : 30)), soft);
       }
 
       // The shape behind a choice, and the line beside Show, come in with their words.
@@ -293,7 +296,7 @@ window.createOfferButton = function createOfferButton(words) {
       for (const [first, last] of [[0, from], [to, before.sentence.length]]) {
         if (first === last) continue;
         const copy = document.createElement('span');
-        copy.textContent = before.sentence.slice(first, last);
+        write(copy, before.sentence.slice(first, last));
         copy.classList.toggle('quiet', key === 'side');
         // Show leaves with the end of the button it stands at, or it would stick out of it.
         leave(copy, { left: before.places[first].left, right: before.places[last - 1].right }, key === 'side' && !line ? -start.shift : pull(key, before.places[first]));
@@ -310,6 +313,9 @@ window.createOfferButton = function createOfferButton(words) {
 
   /** @type {OfferButton['setFace']} */
   function setFace(next, { native = false } = {}) {
+    stay();
+    stay = () => {};
+
     // Read once, so the browser has drawn how it was: without it the eye would not fade into the icon.
     root.getBoundingClientRect();
     const moves = !words.still() && root.isConnected;
@@ -333,7 +339,7 @@ window.createOfferButton = function createOfferButton(words) {
     const side = chooses ? native && words.show : next === 'yes' || next === 'kept' ? 'Undo' : '';
     const [one, other] = words.choices || ['', ''];
 
-    text.label.textContent = sentence;
+    write(text.label, sentence);
 
     if (side) text.side.textContent = side;
     text.this.textContent = one;
@@ -342,13 +348,14 @@ window.createOfferButton = function createOfferButton(words) {
     // A decision: both answers stand side by side, and either one is the end of it.
     parts.side.hidden = !side;
     parts.this.hidden = !chooses;
-    parts.any.hidden = !chooses;
+    // An invitation has one button.
+    parts.any.hidden = !chooses || !other;
     parts.main.disabled = !presses;
     mark.disabled = !presses;
     mark.tabIndex = -1;
     mark.setAttribute('aria-hidden', 'true');
-    parts.main.setAttribute('aria-label', presses ? words.own || '' : sentence);
-    parts.this.setAttribute('aria-label', words.ask ? one : `${one} ${words.about}`);
+    parts.main.setAttribute('aria-label', plain(presses ? words.own || '' : sentence));
+    parts.this.setAttribute('aria-label', words.ask && other ? one : `${one} ${words.about}`);
     parts.any.setAttribute('aria-label', words.ask ? other : `${other} ${words.about}`);
     parts.side.setAttribute('aria-label', side || '');
 
@@ -359,6 +366,9 @@ window.createOfferButton = function createOfferButton(words) {
     if (held && !(document.activeElement instanceof HTMLButtonElement && !document.activeElement.disabled && !document.activeElement.hidden)) {
       (chooses ? parts.this : parts.side).focus({ preventScroll: true });
     }
+
+    // Answered: it leaves by itself, for good.
+    if (words.gone && (next === 'yes' || next === 'kept')) stay = window.offerLeaves(root, words.gone);
   }
 
   setFace(face);

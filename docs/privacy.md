@@ -6,7 +6,7 @@ Yūgen does not collect, send or sell any data. It has no server, no account, no
 
 **What it reads.** The YouTube page you have open, to find the player and its controls and lay them out. Nothing it reads leaves the page.
 
-**What it writes on YouTube.** One of YouTube's own cookies, `wide`, which remembers theater mode. Only while **Load videos in theater** is on.
+**What it writes on YouTube.** One of YouTube's own cookies, `wide`, which remembers theater mode. Only while **Load videos in theater** is on, which is after you said you want theater every time. It lasts until you close the browser.
 
 **What it asks for.** `storage`, to save your settings, and access to `youtube.com`, the only site it runs on.
 
@@ -14,4 +14,4 @@ Yūgen does not collect, send or sell any data. It has no server, no account, no
 
 Questions? [Open an issue](https://github.com/Shuuren/yugen-youtube/issues).
 
-Last changed: December 25, 2026
+Last changed: December 26, 2026

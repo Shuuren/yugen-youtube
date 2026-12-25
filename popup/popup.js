@@ -14,6 +14,7 @@
  * @property {boolean} timeReturnEnabled
  * @property {boolean} videoReturnEnabled
  * @property {boolean} hideLiveChat
+ * @property {boolean} closeChatInTheater
  * @property {boolean} hideHeader
  * @property {boolean} hideRecommendations
  * @property {boolean} revealHeaderOnHover
@@ -31,9 +32,9 @@ const EXTRA_DEFAULTS = Object.fromEntries((globalThis.YUGEN_EXTRAS?.items || [])
 const DEFAULT_SETTINGS = {
   playlistLocation: null,
   startupMode: 'theater',
-  zenShortcut: 't',
+  zenShortcut: 'shift-t',
   autoZen: true,
-  theaterOnLoad: true,
+  theaterOnLoad: false,
   animations: true,
   animatePanels: true,
   animateTopBar: true,
@@ -43,6 +44,7 @@ const DEFAULT_SETTINGS = {
   timeReturnEnabled: true,
   videoReturnEnabled: true,
   hideLiveChat: true,
+  closeChatInTheater: false,
   hideHeader: true,
   hideRecommendations: true,
   revealHeaderOnHover: true,
@@ -123,9 +125,9 @@ function normalizeSettings(values) {
   const next = { ...DEFAULT_SETTINGS, ...values };
   next.playlistLocation = ['page', 'card', 'hidden'].includes(next.playlistLocation) ? next.playlistLocation : null;
   next.startupMode = next.startupMode === 'zen' ? 'zen' : 'theater';
-  next.zenShortcut = next.zenShortcut === 'shift-t' ? 'shift-t' : 't';
+  next.zenShortcut = next.zenShortcut === 't' ? 't' : 'shift-t';
   next.autoZen = next.autoZen === true;
-  next.theaterOnLoad = next.theaterOnLoad !== false;
+  next.theaterOnLoad = next.theaterOnLoad === true;
   next.animations = next.animations !== false;
   next.animatePanels = next.animatePanels !== false;
   next.animateTopBar = next.animateTopBar !== false;
@@ -135,6 +137,7 @@ function normalizeSettings(values) {
   next.timeReturnEnabled = next.timeReturnEnabled !== false;
   next.videoReturnEnabled = next.videoReturnEnabled !== false;
   next.hideLiveChat = next.hideLiveChat === true;
+  next.closeChatInTheater = next.closeChatInTheater === true;
   next.hideHeader = next.hideHeader === true;
   next.hideRecommendations = next.hideRecommendations === true;
   next.revealHeaderOnHover = next.revealHeaderOnHover === true;

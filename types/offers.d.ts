@@ -22,6 +22,12 @@ interface Window {
     value(key: string): boolean | string | string[];
     /** Not decided yet, and allowed to ask. */
     open(key: string): boolean;
+    /** Open, and not asked too often yet: three times each, three a day. */
+    may(key: string, limits?: { daily?: boolean }): boolean;
+    /** It was asked just now. */
+    asked(key: string, limits?: { daily?: boolean }): void;
+    /** Passed over once more. Returns how many times. */
+    ignored(key: string): number;
     /** An answer, with the settings it changes. Returns its undo. */
     settle(key: string, change?: DecisionValues): () => void;
     still(): boolean;
@@ -32,8 +38,18 @@ interface Window {
     OFFER_SPRING: { duration: number; easing: string };
     commonRun(a: string, b: string): [number, number, number];
     piece(text: string, fine: boolean): HTMLElement;
+    /** A sentence without the marks around its keys. */
+    plain(text: string): string;
     roomAt(item: OfferSpan, before: OfferSpan, after: OfferSpan): number;
+    /** A sentence with its keys drawn as keys. */
+    write(holder: Element, text: string): void;
   };
+  /** Counts down on an answered button, and calls `gone` once it has left. Returns how to stop it. */
+  offerLeaves(root: HTMLElement, gone: () => void): () => void;
+  /** Changes a row of ours, and moves what stands below it to its new place. */
+  offerSlide(row: HTMLElement, still: boolean, change: () => void, part?: HTMLElement | null): void;
+  /** A Back button was used, or passed over (watch-returns.js to moments.js). */
+  yugenReturn?: (which: 'video' | 'time', used: boolean) => void;
   createOfferButton(words: {
     /** A Hide button of ours, by its full name: pressing it is the answer. */
     own?: string;
@@ -48,5 +64,7 @@ interface Window {
     about: string;
     still: () => boolean;
     press: (part: OfferPart) => void;
+    /** It had its answer and has left by itself. */
+    gone?: () => void;
   }): OfferButton;
 }

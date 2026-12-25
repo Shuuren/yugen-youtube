@@ -22,6 +22,23 @@ const OFFER_SPRING = {
   easing: `linear(${Array.from({ length: 51 }, (_, step) => (step === 50 ? 1 : springAt(step * OFFER_TIME / 50)).toFixed(4)).join(', ')})`
 };
 
+// A key of the keyboard in a sentence, between two word joiners: they take no room and are not read out.
+const OFFER_KEY = /(\u2060[^\u2060]+\u2060)/;
+
+/** A sentence with its keys drawn as keys. @param {Element} holder @param {string} text */
+function write(holder, text) {
+  holder.replaceChildren(...text.split(OFFER_KEY).filter(Boolean).map((part) => {
+    if (!OFFER_KEY.test(part)) return document.createTextNode(part);
+    const key = document.createElement('kbd');
+    key.textContent = part;
+
+    return key;
+  }));
+}
+
+/** The same sentence for a screen reader. @param {string} text */
+const plain = (text) => text.replaceAll('\u2060', '');
+
 // Fewer letters in common is chance, not a word that stays.
 const OFFER_COMMON = 3;
 
@@ -76,14 +93,16 @@ function roomAt(item, before, after) {
     const element = document.createElement('span');
     element.className = 'piece';
 
-    for (const part of fine ? Array.from(text) : text.match(/\s*\S+\s*$|\s*\S+/g) || []) {
+    const parts = fine ? text.split(OFFER_KEY).flatMap((part) => (OFFER_KEY.test(part) ? [part] : Array.from(part))) : text.match(/\s*\S+\s*$|\s*\S+/g) || [];
+
+    for (const part of parts) {
       const span = document.createElement('span');
-      span.textContent = part;
+      write(span, part);
       element.append(span);
     }
 
     return element;
   }
 
-  window.offerMotion = { OFFER_SPRING, commonRun, piece, roomAt };
+  window.offerMotion = { OFFER_SPRING, commonRun, piece, plain, roomAt, write };
 })();
