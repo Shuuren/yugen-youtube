@@ -1,0 +1,248 @@
+// Offers: Yūgen offers an Extra only right after the viewer hides that thing
+// themselves, three times at most and once per page. A yes switches the Extra
+// on, Undo takes back exactly what was done, and the × can stop one or all.
+const fs = require('node:fs');
+
+const path = require('node:path');
+
+const vm = require('node:vm');
+
+const root = path.join(__dirname, '..');
+
+const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+class Element {
+  constructor(name, parts = {}) {
+    this.name = name;
+    this.parts = parts;
+    this.attributes = {};
+    this.style = {};
+    this.classes = new Set();
+    this.children = [];
+    this.isConnected = true;
+    this.innerText = '';
+    this.offsetHeight = 40;
+    this.clicks = 0;
+    const { classes } = this;
+    this.classList = { add: (item) => classes.add(item), remove: (item) => classes.delete(item), contains: (item) => classes.has(item) };
+  }
+
+  getAttribute(name) { return this.attributes[name] ?? null; }
+
+  querySelector(selector) { return this.parts[selector] || null; }
+
+  closest(selector) { return this.up?.(selector) || null; }
+
+  getBoundingClientRect() { return { top: 0, right: 100, left: 0, bottom: 24, width: 100, height: 24 }; }
+
+  append(child) { this.children.push(child); }
+
+  prepend(child) { this.children.unshift(child); }
+
+  remove() { this.isConnected = false; }
+
+  click() { this.clicks += 1; this.onclick?.(); }
+}
+
+async function harness({ stored = {}, kept = {}, pathname = '/watch', search = '?v=one' } = {}) {
+  const listeners = {};
+  const storage = [];
+  const sync = { ...stored };
+  const local = { ...kept };
+  const offers = [];
+  const location = { pathname, search };
+
+  // YouTube's Hide button on the end screen.
+  const press = new Element('button');
+  press.attributes['aria-pressed'] = 'false';
+  press.innerText = 'Hide';
+  press.onclick = () => {
+    const hidden = press.attributes['aria-pressed'] === 'true';
+    press.attributes['aria-pressed'] = String(!hidden);
+    press.innerText = hidden ? 'Hide' : 'Show';
+  };
+
+  const player = new Element('player');
+  const native = new Element('hide', { button: press });
+  native.classes.add('ytp-ce-element-show');
+  native.up = (selector) => (selector === '#movie_player' ? player : null);
+  press.up = (selector) => (selector.includes('ytp-ce-hide') ? native : null);
+
+  const cancel = new Element('cancel');
+  cancel.up = (selector) => (selector.includes('upnext-cancel') ? cancel : null);
+  const toggle = new Element('autoplay');
+  toggle.attributes['aria-checked'] = 'true';
+  toggle.onclick = () => { toggle.attributes['aria-checked'] = String(toggle.attributes['aria-checked'] !== 'true'); };
+
+  const item = new Element('menu item');
+  item.up = (selector) => (selector.includes('menu-service-item') ? item : null);
+  const shelf = new Element('shelf');
+  shelf.parentElement = new Element('section');
+  const page = { answered: false };
+
+  const emit = (changes) => storage.forEach((fn) => fn(changes, 'sync'));
+
+  const context = {
+    console, location, URLSearchParams, HTMLElement: Element, Element,
+    MutationObserver: class { observe() {} disconnect() {} },
+    matchMedia: () => ({ matches: true }),
+    requestAnimationFrame: (fn) => fn(),
+    setTimeout: (fn) => { setImmediate(fn);
+
+ return 0; },
+    document: {
+      createElement: () => new Element('row'),
+      querySelector: (selector) => (selector.includes('autonav-toggle') ? toggle : selector === '#movie_player' ? player : selector.includes('is-shorts') && page.answered ? shelf : null),
+      addEventListener: (type, fn) => { listeners[type] = fn; }
+    },
+    createOfferButton(words) {
+      const button = { root: new Element('offer'), words, face: words.hide ? 'youtube' : 'none', state: {}, setFace(face, state = {}) { button.face = face; button.state = state; } };
+      offers.push(button);
+
+      return button;
+    },
+    chrome: {
+      storage: {
+        sync: {
+          get: (defaults) => Promise.resolve({ ...defaults, ...sync }),
+          set(change) {
+            Object.assign(sync, change);
+            emit(Object.fromEntries(Object.entries(change).map(([key, newValue]) => [key, { newValue }])));
+
+            return Promise.resolve();
+          }
+        },
+        local: { get: (key) => Promise.resolve({ [key]: local[key] }), set(change) { Object.assign(local, JSON.parse(JSON.stringify(change)));
+
+ return Promise.resolve(); } },
+        onChanged: { addListener: (fn) => storage.push(fn) }
+      }
+    }
+  };
+
+  context.window = context;
+  context.globalThis = context;
+  vm.createContext(context);
+  vm.runInContext(read('src/extras-catalog.js'), context, { filename: 'src/extras-catalog.js' });
+  vm.runInContext(read('src/offers.js'), context, { filename: 'src/offers.js' });
+  await flush();
+
+  const tap = async (target, isTrusted = true) => {
+    listeners.click({ target, isTrusted });
+    target.click();
+
+    for (let i = 0; i < 4; i += 1) await flush();
+  };
+
+  const go = (next) => {
+    listeners['yt-navigate-start']();
+    location.search = next;
+    press.attributes['aria-pressed'] = 'false';
+    press.innerText = 'Hide';
+  };
+
+  return { offers, sync, local, press, native, cancel, toggle, item, shelf, page, player, tap, go, emit };
+}
+
+async function main() {
+  // Hide on the end screen: the offer takes YouTube's place, in YouTube's words.
+  const end = await harness();
+  await end.tap(end.press);
+  const [offer] = end.offers;
+  assert(end.offers.length === 1 && offer.face === 'ask' && offer.state.native === true, 'pressing Hide made no offer');
+  assert(offer.words.hide === 'Hide' && offer.words.show === 'Show', 'the offer does not use the words YouTube shows');
+  assert(end.native.classes.has('yugen-offer-stands-in') && end.player.children.includes(offer.root), 'the offer does not stand in for the Hide button');
+  assert(end.sync.hideEndScreen === undefined, 'an offer changed a setting before an answer');
+
+  // Yes, Undo, Show.
+  offer.words.press('words');
+  assert(end.sync.hideEndScreen === true && offer.face === 'yes', 'a yes did not switch the Extra on');
+  offer.words.press('undo');
+  assert(end.sync.hideEndScreen === false && offer.face === 'ask', 'Undo did not switch it back off');
+  offer.words.press('show');
+
+  for (let i = 0; i < 3; i += 1) await flush();
+  assert(end.press.attributes['aria-pressed'] === 'false' && !end.native.classes.has('yugen-offer-stands-in') && !offer.root.isConnected, 'Show did not hand back to YouTube');
+
+  // Once per page, three times in all, and leaving it is not a no.
+  await end.tap(end.press);
+  assert(end.offers.length === 1, 'it asked twice during one video');
+
+  for (const [index, video] of ['?v=two', '?v=three', '?v=four', '?v=five'].entries()) {
+    end.go(video);
+    await end.tap(end.press);
+    assert(end.offers.length === Math.min(index + 2, 3), `offer ${index + 2} broke the limit of three`);
+  }
+
+  assert(end.local.extrasOffersMemory.asked.hideEndScreen === 3 && end.local.extrasOffersMemory.never.length === 0, 'the count on this computer is wrong');
+
+  // Nothing without a real press, when the Extra is on, when offers are off, or after a no.
+  const script = await harness();
+  await script.tap(script.press, false);
+  const already = await harness({ stored: { hideEndScreen: true } });
+  await already.tap(already.press);
+  const off = await harness({ stored: { extrasOffers: false } });
+  await off.tap(off.press);
+  const refused = await harness({ kept: { extrasOffersMemory: { asked: {}, never: ['hideEndScreen'] } } });
+  await refused.tap(refused.press);
+  assert([script, already, off, refused].every((page) => page.offers.length === 0 && !page.native.classes.has('yugen-offer-stands-in')), 'it offered when it should stay quiet');
+  refused.emit({ extrasOffers: { newValue: true } });
+  assert(refused.local.extrasOffersMemory.never.length === 0, 'switching offers back on did not start over');
+
+  // The ×: this one, or anything. Both can be undone.
+  const no = await harness();
+  await no.tap(no.press);
+  const [asked] = no.offers;
+  asked.words.press('no');
+  assert(asked.face === 'which' && no.sync.extrasOffers === undefined, 'the × did not ask what it means');
+  asked.words.press('this');
+  assert(asked.face === 'stopped' && no.local.extrasOffersMemory.never[0] === 'hideEndScreen', 'the no was not kept');
+  asked.words.press('undo');
+  assert(asked.face === 'ask' && no.local.extrasOffersMemory.never.length === 0, 'the no could not be undone');
+  asked.words.press('any');
+  assert(asked.state.any === true && no.sync.extrasOffers === false, 'Anything did not switch offers off');
+  asked.words.press('undo');
+  assert(no.sync.extrasOffers === true, 'Undo did not switch offers back on');
+
+  // Autoplay: Undo also puts back YouTube's own switch, which extras.js turned off.
+  const next = await harness();
+  await next.tap(next.cancel);
+  const [auto] = next.offers;
+  assert(auto?.face === 'ask' && auto.words.about === 'autoplay', 'Cancel made no offer');
+  auto.words.press('words');
+  next.toggle.attributes['aria-checked'] = 'false';
+  auto.words.press('undo');
+  assert(next.sync.disableAutoplay === false && next.toggle.attributes['aria-checked'] === 'true', 'Undo left autoplay off');
+
+  // Shorts: only once YouTube has answered, and Undo keeps its place after the shelf is gone.
+  const home = await harness({ pathname: '/', search: '' });
+  await home.tap(home.item);
+  assert(home.offers.length === 0, 'any menu item on Home made an offer');
+  home.page.answered = true;
+  const answered = await harness({ pathname: '/', search: '' });
+  answered.item.onclick = () => { answered.page.answered = true; };
+
+  await answered.tap(answered.item);
+  const [shorts] = answered.offers;
+  assert(shorts?.face === 'ask' && shorts.words.about === 'Shorts', 'Show fewer Shorts made no offer');
+  const [row] = answered.shelf.parentElement.children;
+  shorts.words.press('words');
+  assert(answered.sync.hideShorts === true && row.style.height === '40px', 'the row did not keep its place');
+  shorts.words.press('undo');
+  assert(row.style.height === '', 'Undo left an empty row');
+
+  // The switch is a setting: saved, exported and on by default.
+  assert(/id="extrasOffers"/.test(read('popup/popup.html')) && /extrasOffers: true/.test(read('popup/transfer.js')), 'the switch is missing from the popup or the settings file');
+  console.log('Offers regression passed.');
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

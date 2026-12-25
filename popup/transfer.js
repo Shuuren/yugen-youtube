@@ -27,6 +27,7 @@
     timeReturn: ['video', 'inline', 'both'],
     timeReturnEnabled: [true, false],
     videoReturnEnabled: [true, false],
+    extrasOffers: [true, false],
     ...Object.fromEntries(EXTRA_KEYS.map((key) => [key, [true, false]]))
   };
 
@@ -50,6 +51,7 @@
     timeReturn: 'video',
     timeReturnEnabled: true,
     videoReturnEnabled: true,
+    extrasOffers: true,
     ...Object.fromEntries(EXTRA_KEYS.map((key) => [key, false]))
   };
 

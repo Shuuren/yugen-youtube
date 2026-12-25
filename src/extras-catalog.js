@@ -127,7 +127,7 @@
         group: 'player',
         title: 'Hide the end screen',
         detail: 'Suggested videos when a video ends and in its last seconds',
-        hide: ['#movie_player .ytp-ce-element', '#movie_player .html5-endscreen', '#movie_player .ytp-modern-videowall-still'],
+        hide: ['#movie_player .ytp-ce-element', '#movie_player .html5-endscreen', '#movie_player .ytp-modern-videowall-still', '#movie_player .ytp-ce-hide-button-container'],
         probe: '#movie_player'
       },
       {

@@ -2,7 +2,7 @@
 
 Yūgen does not collect, send or sell any data. It has no server, no account, no analytics and no ads.
 
-**What it saves.** Your settings, through Chrome's own storage. If you are signed in to Chrome with sync on, Chrome copies them to your other computers. A few small notes stay on your computer only, such as how many times the Back to video label has been shown.
+**What it saves.** Your settings, through Chrome's own storage. If you are signed in to Chrome with sync on, Chrome copies them to your other computers. A few small notes stay on your computer only, such as how many times the Back to video label has been shown, how many times an Extra has been offered, and which ones you asked not to be offered.
 
 **What it reads.** The YouTube page you have open, to find the player and its controls and lay them out. Nothing it reads leaves the page.
 

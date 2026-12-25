@@ -20,6 +20,7 @@
  * @property {boolean} revealPlaylistOnHover Older saves only. Seeds playlistLocation.
  * @property {'custom'|'native'} drawerImplementation Older saves only. Seeds playlistLocation.
  * @property {boolean} shortcutEnabled
+ * @property {boolean} extrasOffers
  */
 
 // Each Extra is one more switch, off by default (src/extras-catalog.js).
@@ -48,6 +49,7 @@ const DEFAULT_SETTINGS = {
   revealPlaylistOnHover: true,
   drawerImplementation: 'custom',
   shortcutEnabled: true,
+  extrasOffers: true,
   ...EXTRA_DEFAULTS
 };
 
