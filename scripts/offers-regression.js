@@ -242,6 +242,15 @@ async function main() {
   shorts.words.press('undo');
   assert(row.style.height === '', 'Undo left an empty row');
 
+  // An offer is for an Extra that exists, and the popup can name every one of them.
+  const source = read('src/offers.js');
+  const offered = Array.from(source.matchAll(/^ {4}(\w+): \{ ask: /gm), ([, key]) => key);
+  assert(offered.length === 6 && offered.every((key) => read('popup/offers.js').includes(`${key}: `) && read('src/extras-catalog.js').includes(`key: '${key}'`)), 'an offer has no Extra, or no name in the popup');
+
+  // A music video that opens with a Mix beside it is not a Mix.
+  const rules = read('src/extras-catalog.js').match(/'[^'\n]*start_radio=1[^'\n]*'/g) || [];
+  assert(rules.length === 2 && rules.every((rule) => rule.includes('yt-collections-stack')), 'Hide Mixes would hide ordinary videos');
+
   // The switch is a setting: saved, exported and on by default.
   assert(/id="extrasOffers"/.test(read('popup/popup.html')) && /extrasOffers: true/.test(read('popup/transfer.js')), 'the switch is missing from the popup or the settings file');
   console.log('Offers regression passed.');

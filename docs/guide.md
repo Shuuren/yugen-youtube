@@ -41,7 +41,7 @@ Choose which other distractions to hide.
 
 Put the pointer on the description, shopping or comments and press **Hide**. They stay hidden on every video.
 
-Hide an end screen, cancel the next video or ask YouTube for fewer Shorts, and Yūgen offers to always do it. **Extras on the page** turns both off.
+Hide an end screen, cancel the next video, close an info card or tell YouTube you don't want a Mix, and Yūgen offers to always do it. **Extras on the page** turns both off.
 
 ## Settings
 

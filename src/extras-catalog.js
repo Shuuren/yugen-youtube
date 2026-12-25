@@ -96,6 +96,7 @@
         probe: 'ytd-watch-flexy'
       },
       {
+        // YouTube also opens some ordinary music videos with a Mix beside them, by the same link. Only a Mix is drawn as a stack.
         key: 'hideMixes',
         group: 'watch',
         title: 'Hide Mixes',
@@ -103,9 +104,8 @@
         hide: [
           'ytd-radio-renderer',
           'ytd-compact-radio-renderer',
-          'ytd-rich-item-renderer:has(a[href*="start_radio=1"])',
-          'yt-lockup-view-model:has(a[href*="start_radio=1"])',
-          'ytd-video-renderer:has(a[href*="start_radio=1"])'
+          'ytd-rich-item-renderer:has(yt-collections-stack):has(a[href*="start_radio=1"])',
+          'yt-lockup-view-model:has(yt-collections-stack):has(a[href*="start_radio=1"])'
         ],
         probe: 'ytd-app'
       },

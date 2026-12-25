@@ -21,7 +21,10 @@
   const WORDS = {
     hideEndScreen: { ask: 'Always hide?', done: 'Always hidden', about: 'end screens' },
     disableAutoplay: { ask: 'Turn off autoplay?', done: 'Autoplay is off', about: 'autoplay' },
-    hideShorts: { ask: 'Hide all Shorts?', done: 'Shorts are hidden', about: 'Shorts' }
+    hideShorts: { ask: 'Hide all Shorts?', done: 'Shorts are hidden', about: 'Shorts' },
+    hideMerch: { ask: 'Always hide?', done: 'Shopping is hidden', about: 'shopping' },
+    hideInfoCards: { ask: 'Hide all cards?', done: 'Cards are hidden', about: 'info cards' },
+    hideMixes: { ask: 'Hide all Mixes?', done: 'Mixes are hidden', about: 'Mixes' }
   };
 
   const HIDE_BUTTON = '.ytp-ce-hide-button-container';
@@ -29,6 +32,14 @@
   const CANCEL_BUTTON = '.ytp-autonav-endscreen-upnext-cancel-button';
 
   const SHORTS_ANSWERED = 'ytd-rich-shelf-renderer[is-shorts][is-dismissed]';
+
+  const SHOP_ANSWERED = 'ytd-merch-shelf-renderer[is-dismissed]';
+
+  const CARD = '.ytp-cards-teaser';
+
+  const CARD_CLOSE = '.ytp-cards-teaser-close-button';
+
+  const MIX = 'ytd-rich-item-renderer:has(yt-collections-stack):has(a[href*="start_radio=1"])';
 
   const MENU_ITEM = 'ytd-menu-service-item-renderer, yt-list-item-view-model, tp-yt-paper-item';
 
@@ -42,6 +53,10 @@
   // The page that already had its offer, and for what.
   let askedOn = '';
   let askedFor = '';
+
+  // The Mix whose menu was opened last: the menu itself stands elsewhere on the page.
+  /** @type {HTMLElement|null} */
+  let mix = null;
 
   /** @type {{key: string, button: OfferButton, native: HTMLElement|null, remove: () => void}|null} */
   let open = null;
@@ -241,19 +256,100 @@
     }
   }
 
+  /** YouTube's Hide in the shop's menu leaves nothing behind. Ours stands where the shop was. @param {number} tries */
+  function shop(tries) {
+    const shelf = document.querySelector(SHOP_ANSWERED);
+
+    if (shelf) {
+      const row = document.createElement('div');
+      row.className = 'yugen-offer-row';
+      row.style.height = '48px';
+      start('hideMerch', {
+        place(root) {
+          root.classList.add('large');
+          root.style.top = '8px';
+          row.append(root);
+          shelf.before(row);
+
+          return () => row.remove();
+        }
+      });
+    } else if (tries > 0) {
+      window.setTimeout(() => shop(tries - 1), 150);
+    }
+  }
+
+  /** The card teaser is closed in the middle of a video, so this one goes and comes with the player's controls. @param {Element} card */
+  function infoCard(card) {
+    const player = card.closest('#movie_player');
+
+    if (!player) return;
+    const box = card.getBoundingClientRect();
+    const frame = player.getBoundingClientRect();
+    start('hideInfoCards', {
+      place(root) {
+        root.classList.add('with-controls');
+        root.style.top = `${box.top - frame.top + (box.height - 24) / 2}px`;
+        root.style.right = `${frame.right - box.right}px`;
+        player.append(root);
+
+        return () => {};
+      }
+    });
+  }
+
+  /** "Not interested" on a Mix: YouTube puts its answer in the Mix's place. @param {HTMLElement} item @param {number} tries */
+  function notThisMix(item, tries) {
+    const grid = item.closest('ytd-rich-grid-renderer');
+
+    if (grid instanceof HTMLElement && item.isConnected && !item.querySelector('yt-collections-stack')) {
+      const box = item.getBoundingClientRect();
+      const frame = grid.getBoundingClientRect();
+      const spot = document.createElement('div');
+      spot.className = 'yugen-offer-spot';
+      spot.style.top = `${box.top - frame.top + 12}px`;
+      spot.style.left = `${box.right - frame.left - 12}px`;
+      start('hideMixes', {
+        // On the grid, not in the Mix: a yes takes every Mix away, this one's place too.
+        place(root) {
+          root.classList.add('large');
+          spot.append(root);
+          grid.append(spot);
+
+          return () => spot.remove();
+        }
+      });
+    } else if (tries > 0 && item.isConnected) {
+      window.setTimeout(() => notThisMix(item, tries - 1), 150);
+    }
+  }
+
   // Only the viewer's own presses count.
   document.addEventListener('click', (event) => {
     const target = event.target;
 
     if (!event.isTrusted || !(target instanceof Element)) return;
     const native = target.closest(HIDE_BUTTON);
+    const card = target.closest(CARD_CLOSE) && target.closest(CARD);
+    const inMix = target.closest(MIX);
 
     if (native instanceof HTMLElement) {
       if (native.querySelector('button')?.getAttribute('aria-pressed') === 'false' && mayAsk('hideEndScreen')) endScreen(native);
     } else if (target.closest(CANCEL_BUTTON)) {
       if (mayAsk('disableAutoplay')) window.setTimeout(autoplay, 0);
-    } else if (location.pathname === '/' && target.closest(MENU_ITEM) && mayAsk('hideShorts') && !document.querySelector(SHORTS_ANSWERED)) {
-      shorts(20);
+    } else if (card) {
+      if (mayAsk('hideInfoCards')) infoCard(card);
+    } else if (inMix instanceof HTMLElement) {
+      mix = target.closest('button') ? inMix : null;
+    } else if (target.closest(MENU_ITEM)) {
+      const opened = mix;
+      mix = null;
+
+      if (opened && mayAsk('hideMixes')) notThisMix(opened, 20);
+      else if (location.pathname === '/' && mayAsk('hideShorts') && !document.querySelector(SHORTS_ANSWERED)) shorts(20);
+      else if (location.pathname === '/watch' && mayAsk('hideMerch') && !document.querySelector(SHOP_ANSWERED)) shop(20);
+    } else {
+      mix = null;
     }
   }, true);
 

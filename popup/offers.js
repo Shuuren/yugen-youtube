@@ -4,7 +4,7 @@
   const MEMORY = 'extrasOffersMemory';
 
   // As offers.js names them, and its limit.
-  const NAMES = Object.entries({ hideEndScreen: 'end screens', disableAutoplay: 'autoplay', hideShorts: 'Shorts' });
+  const NAMES = Object.entries({ hideEndScreen: 'end screens', disableAutoplay: 'autoplay', hideShorts: 'Shorts', hideMerch: 'shopping', hideInfoCards: 'info cards', hideMixes: 'Mixes' });
 
   const LIMIT = 3;
 

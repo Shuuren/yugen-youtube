@@ -3,7 +3,8 @@
 ## Next
 
 - **Hide buttons** on the description, shopping and comments. Put the pointer there and press Hide: it stays hidden on every video. Undo is there until you leave the page.
-- **Offers.** When you hide the end screen, cancel the next video or ask YouTube for fewer Shorts, Yūgen offers to always do it, right there. It asks at most three times for each, and once per video. The × turns offers off, for that one or for all. So does **Extras on the page** in Extras, where **Ask again** brings back what you turned off.
+- **Hide Mixes** no longer hides ordinary music videos that YouTube opens with a Mix beside them.
+- **Offers.** When you use YouTube's own way to remove the end screen, the next video, Shorts, shopping, an info card or a Mix, Yūgen offers to always do it, right there. It asks at most three times for each, and once per video. The × turns offers off, for that one or for all. So does **Extras on the page** in Extras, where **Ask again** brings back what you turned off.
 - **Hide the end screen** also hides YouTube's own Hide button, which used to stay behind.
 - **Back to video** has its own page with a preview, like the other settings.
 - The **Animations** page no longer scrolls when everything on it already fits.
