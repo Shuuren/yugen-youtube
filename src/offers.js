@@ -111,7 +111,7 @@
       gone() {
         const row = button.root.closest('.yugen-offer-row');
 
-        if (open?.button !== button) button.root.remove();
+        if (open?.button !== button) button.remove();
         else if (row instanceof HTMLElement) window.offerSlide(row, decisions.still(), close);
         else close();
       }
@@ -128,7 +128,7 @@
       key, button, native,
       remove() {
         displace();
-        button.root.remove();
+        button.remove();
       }
     };
 

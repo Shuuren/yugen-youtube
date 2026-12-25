@@ -119,11 +119,21 @@ window.offerLeaves = function offerLeaves(root, gone) {
   let reaching = false;
   let pace = 1;
   let frame = 0;
+  let waiting = 0;
 
   /** @type {Animation|null} */
   let fade = null;
 
   const now = () => Number(time.currentTime);
+
+  function stop() {
+    if (signal.aborted) return;
+    off.abort();
+    cancelAnimationFrame(frame);
+    window.clearTimeout(waiting);
+    time.cancel();
+    clock.remove();
+  }
 
   // Almost out: a little comes back, softly, so there is something to see.
   function ease() {
@@ -162,8 +172,9 @@ window.offerLeaves = function offerLeaves(root, gone) {
     time.play();
   }
 
+  // Not while the pointer or the keyboard is still on it.
   function release() {
-    if (!held) return;
+    if (!held || signal.aborted || document.hidden || root.matches(':hover') || root.querySelector(':focus-visible')) return;
     held = false;
     run();
   }
@@ -173,11 +184,11 @@ window.offerLeaves = function offerLeaves(root, gone) {
 
   root.addEventListener('pointerenter', touched, { signal });
   root.addEventListener('pointermove', touched, { signal });
-  root.addEventListener('pointerleave', release, { signal });
+  root.addEventListener('pointerleave', () => queueMicrotask(release), { signal });
   root.addEventListener('focusin', (event) => { if (event.target instanceof Element && event.target.matches(':focus-visible')) hold(); }, { signal });
-  root.addEventListener('focusout', release, { signal });
+  root.addEventListener('focusout', () => window.setTimeout(release, 0), { signal });
   // The button changed size under the pointer, or it left in one jump.
-  document.addEventListener('pointermove', () => { if (!root.matches(':hover') && !root.querySelector(':focus-visible')) release(); }, { signal, passive: true });
+  document.addEventListener('pointermove', release, { signal, passive: true });
   // Nobody can see it in a tab at the back.
   document.addEventListener('visibilitychange', () => { if (document.hidden) hold(); else release(); }, { signal });
 
@@ -200,9 +211,27 @@ window.offerLeaves = function offerLeaves(root, gone) {
 
   time.onfinish = () => {
     if (held || signal.aborted) return;
+
+    // An ad covers it: its time comes after.
+    if (root.closest('.ad-showing')) {
+      waiting = window.setTimeout(() => {
+        time.currentTime = end - LEAST;
+        run();
+      }, 500);
+
+      return;
+    }
+
     fade = root.animate({ opacity: [1, 0], transform: ['none', 'scale(.97)'] }, { duration: 220, easing: 'ease-in', fill: 'forwards' });
-    fade.onfinish = () => { if (!signal.aborted) gone(); };
+    fade.onfinish = () => {
+      if (signal.aborted) return;
+      stop();
+      gone();
+    };
   };
+
+  // Answered with the keyboard, which is on Undo now: it waits there.
+  if (root.querySelector(':focus-visible')) hold();
 
   // The pointer that just answered is still on it: nothing runs until it goes.
   const box = root.getBoundingClientRect();
@@ -210,12 +239,6 @@ window.offerLeaves = function offerLeaves(root, gone) {
 
   if (born - at < 1000 && x > box.left - NEAR && x < box.right + NEAR && y > box.top - NEAR && y < box.bottom + NEAR) hold();
 
-  return () => {
-    off.abort();
-    cancelAnimationFrame(frame);
-    fade?.cancel();
-    time.cancel();
-    clock.remove();
-  };
+  return stop;
 };
 })();

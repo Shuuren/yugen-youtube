@@ -45,8 +45,22 @@
     await show();
   });
 
-  // Back to defaults is back to the start.
-  document.getElementById('reset-settings')?.addEventListener('click', () => void forget());
+  // Back to defaults is back to the start. Its Undo brings the answers back too.
+  /** @type {{decided: string[], counts: Record<string, *>}|null} */
+  let forgotten = null;
+
+  document.getElementById('reset-settings')?.addEventListener('click', async () => {
+    const [{ decided }, counts] = await Promise.all([sync.get({ decided: [] }), local.get([MEMORY, HINTS, INTROS])]);
+    forgotten = { decided: Array.isArray(decided) ? decided : [], counts };
+    await forget();
+  });
+  document.getElementById('import-apply')?.addEventListener('click', () => { forgotten = null; });
+  document.getElementById('advanced-undo')?.addEventListener('click', async () => {
+    if (!forgotten) return;
+    const { decided, counts } = forgotten;
+    forgotten = null;
+    await Promise.all([sync.set({ decided }), local.set(counts)]);
+  });
 
   globalThis.chrome.storage.onChanged?.addListener((changes) => {
     if (changes.decided || changes[MEMORY]) void show();

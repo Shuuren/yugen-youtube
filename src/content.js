@@ -224,6 +224,9 @@ let theaterClickAnswered = false;
 
 let theaterWaits = 0;
 
+// Theater on this page came from Yūgen, not from the viewer.
+let theaterByYugen = false;
+
 let liveChatHideClickPending = false;
 
 /** @type {WeakSet<Event>} */
@@ -424,6 +427,12 @@ function bindEvents() {
     if (document.documentElement.classList.contains('ytzt-reveal-header')) queueMicrotask(leaveHeader);
   });
   watchReturns.bind();
+  // The viewer's own press on live chat has the last word.
+  document.addEventListener('click', (event) => {
+    if (event.isTrusted && event.target instanceof Element && event.target.closest(CHAT_PLACES)) window.clearTimeout(theaterChatTimer);
+
+    if (event.isTrusted && event.target instanceof Element && event.target.closest('.ytp-size-button')) theaterByYugen = false;
+  }, true);
   document.addEventListener('keydown', handlePanelEscape, true);
   globalThis.chrome?.runtime?.onMessage?.addListener((message, _sender, reply) => {
     if (message === 'yugen:report') reply(pageReport());
@@ -456,8 +465,11 @@ function bindEvents() {
 
     if (changes.hideHeader || changes.revealHeaderOnHover) clearHeaderReveal();
 
-    // The popup's switches can turn Yūgen mode on or off on this page.
-    if ((changes.autoZen || changes.startupMode) && startupZen() !== zenEnabled) {
+    // An answer to a question is about the next videos (decisions.js). The
+    // popup's switches can turn Yūgen mode on or off on this page.
+    if (changes.decided) {
+      if (changes.closeChatInTheater) theaterChatFor = currentVideo();
+    } else if ((changes.autoZen || changes.startupMode) && startupZen() !== zenEnabled) {
       modeMotion.run(() => {
         applyStartupPreference();
         applyZen();
@@ -514,28 +526,38 @@ function syncTheaterView(watchPage) {
 
   const active = returnsActive();
   document.documentElement.classList.toggle('ytzt-returns', active);
+  document.documentElement.classList.toggle('ytzt-returns-motion-off', active && !(settings.animations && settings.animateReturns));
 
   if (active) watchReturns.update();
   else watchReturns.reset();
-  closeTheaterChat();
+
+  if (active && !zenEnabled && settings.closeChatInTheater && theaterChatFor !== currentVideo()) {
+    theaterChatFor = currentVideo();
+    closeTheaterChat();
+  }
 }
 
 let theaterChatTimer = 0;
 
-// The video whose chat was closed. Opened again, it stays open.
-let theaterChatClosed = '';
+// The video whose chat was looked at. Once for each: opened again, it stays open.
+let theaterChatFor = '';
+
+const CHAT_PLACES = 'ytd-live-chat-frame, #chat-container, #teaser-carousel, ytd-video-metadata-carousel-view-model';
+
+function currentVideo() {
+  return new URLSearchParams(location.search).get('v') || location.pathname;
+}
 
 /** Live chat arrives well after the page. @param {number} [tries] */
 function closeTheaterChat(tries = 30) {
   window.clearTimeout(theaterChatTimer);
   const host = document.querySelector(WATCH_HOST);
 
-  if (!settings.closeChatInTheater || zenEnabled || !isWatchPage() || !host?.hasAttribute('theater') || theaterChatClosed === location.href) return;
+  if (!settings.closeChatInTheater || zenEnabled || !host?.hasAttribute('theater') || theaterChatFor !== currentVideo()) return;
 
   const hide = host.hasAttribute('live-chat-present-and-expanded') ? getHideChatAction() : null;
 
   if (hide) {
-    theaterChatClosed = location.href;
     hide.click();
   } else if (tries > 0) {
     theaterChatTimer = window.setTimeout(() => closeTheaterChat(tries - 1), 500);
@@ -697,6 +719,17 @@ function syncNativePanelsObserver(active) {
   nativePanelsObserver.observe(root, { attributes: true, attributeFilter: ['visibility', 'collapsed', 'hidden', 'theater', 'playlist-panel-expanded', 'live-chat-present-and-expanded', 'show-playlist', 'playlist'], subtree: true });
 }
 
+// After a no to theater the next video is YouTube's again. Its page keeps the
+// view from video to video, so the theater Yūgen put it in is left once.
+function leaveOwnTheater() {
+  if (settings.autoZen || !theaterByYugen || !isWatchPage()) return;
+  theaterByYugen = false;
+  const host = document.querySelector(WATCH_HOST);
+  const button = host?.querySelector('.ytp-size-button');
+
+  if (host?.hasAttribute('theater') && button instanceof HTMLElement && isVisible(button)) button.click();
+}
+
 function startupZen() {
   return settings.autoZen && isWatchPage() && settings.startupMode === 'zen';
 }
@@ -714,7 +747,7 @@ function applyStartupPreference() {
 
 // Both start modes sit on YouTube's theater, so either can load in it.
 function syncTheaterCookie() {
-  theaterCookie.sync(settings.autoZen && settings.theaterOnLoad);
+  theaterCookie.sync(settings.autoZen && settings.theaterOnLoad, settings.autoZen);
 }
 
 function usesNativeTheater() {
@@ -777,7 +810,6 @@ function applyZen() {
   // Animations is the main switch. Each part can also be turned off on its own.
   document.documentElement.classList.toggle('ytzt-motion-off', active && !settings.animations);
   document.documentElement.classList.toggle('ytzt-header-motion-off', active && !(settings.animations && settings.animateTopBar));
-  document.documentElement.classList.toggle('ytzt-returns-motion-off', active && !(settings.animations && settings.animateReturns));
   document.documentElement.classList.toggle('ytzt-hide-header', active && hidesHeader());
   document.documentElement.classList.toggle('ytzt-hide-recommendations', active && settings.hideRecommendations);
 
@@ -983,6 +1015,9 @@ function forceNativeTheater() {
   }, 450);
 
   if (zenEnabled && theaterAttempts === 1) zenOrigin = 'default';
+  // YouTube saves the press as the viewer's choice. What it was before is kept.
+  theaterCookie.remember();
+  theaterByYugen = !zenEnabled;
   button.click();
 }
 
@@ -2371,6 +2406,7 @@ function handleNavigation() {
     syncLiveChatObserver(false);
     resetWatchSurfaceState();
     applyStartupPreference();
+    leaveOwnTheater();
     playlistDocked = Boolean(keepList && zenEnabled);
     applyZen();
     scheduleApply(900);
@@ -2480,6 +2516,7 @@ function handleTheaterKey(event) {
   }
 
   yieldToNativeTheater();
+  theaterByYugen = false;
 
   if (!event.shiftKey) return;
 

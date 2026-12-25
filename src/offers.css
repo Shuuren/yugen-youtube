@@ -121,19 +121,26 @@ html:not([dark]) .yugen-offer-spot > .yugen-offer { --fill: #f2f2f2; }
 
 /* On the video it comes and goes with the controls, as everything YouTube puts there, but not from under the pointer. After the end there is nothing to cover. */
 .yugen-offer.with-controls { transition: opacity 200ms ease; }
-.ytp-autohide:not(.ended-mode) > .yugen-offer.with-controls:not(:hover, :has(:focus-visible)) { opacity: 0; pointer-events: none; }
+.ytp-autohide:not(.ended-mode) > .yugen-offer.with-controls:not(:hover, :has(:focus-visible), [data-face="yes"], [data-face="kept"]) { opacity: 0; pointer-events: none; }
 
 /* YouTube's "i" button comes out in this corner on videos with info cards, 36 px wide. A card itself takes the whole corner. */
 #movie_player:has(.ytp-cards-button:not([style*="display: none"])) > .yugen-offer.makes-room { margin-right: 44px; }
 /* Our own questions wait while YouTube has something there: a card, or its Hide button on end screens. */
 #movie_player:has(.ytp-cards-teaser:not([style*="display: none"]), .ytp-ce-hide-button-container.ytp-ce-element-show) > .yugen-moment { opacity: 0; pointer-events: none; }
 
+/* Never over an ad, and Yūgen's own not over a full screen. */
+#movie_player.ad-showing > .yugen-offer, :fullscreen .yugen-moment { visibility: hidden !important; }
+
+.yugen-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 /* Yūgen's own questions (moments.js), under the top bar once it came out. */
-.yugen-moment { top: 12px; right: 12px; }
+.yugen-moment { top: 12px; }
 html.ytzt-hide-header .yugen-moment.lowered { top: 68px; }
 
 /* The invitation to try Yūgen mode: all of it is the button. */
 .yugen-try { cursor: pointer; }
+/* A disabled button swallows the press on its words. */
+.yugen-try button:disabled { pointer-events: none; }
 @media (hover: hover) { .yugen-try:hover .choice > .behind { background: #00000024; } }
 
 /* Hide buttons of ours (hide-buttons.js): a row of no height above the part, the button over its corner. */

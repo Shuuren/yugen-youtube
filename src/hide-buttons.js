@@ -36,6 +36,7 @@
 
   /** @param {string} key */
   function remove(key) {
+    shown.get(key)?.button.remove();
     shown.get(key)?.row.remove();
     shown.delete(key);
   }

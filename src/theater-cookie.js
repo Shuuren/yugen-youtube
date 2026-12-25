@@ -24,6 +24,10 @@ window.createTheaterCookie = function createTheaterCookie() {
 
   let wanted = false;
 
+  // Read before the saved value was there.
+  /** @type {string|null} */
+  let early = null;
+
   function read() {
     const match = String(document.cookie || '').match(/(?:^|;\s*)wide=([^;]*)/);
 
@@ -35,26 +39,39 @@ window.createTheaterCookie = function createTheaterCookie() {
     document.cookie = `wide=${value}; domain=.youtube.com; path=/; secure${lifetime}`;
   }
 
-  function apply() {
+  /** Keeps what YouTube had, once. @param {string} value */
+  function keep(value) {
+    if (origin !== null) return;
+    origin = value;
+    void local?.set({ [THEATER_COOKIE_ORIGIN]: origin })?.catch?.(() => {});
+  }
+
+  /** @param {boolean} starting */
+  function apply(starting) {
     if (!loaded) return;
 
     if (wanted) {
-      if (origin === null) {
-        origin = read();
-        void local?.set({ [THEATER_COOKIE_ORIGIN]: origin })?.catch?.(() => {});
-      }
+      keep(read());
 
       write('1', '');
 
       return;
     }
 
-    if (origin === null) return;
+    // While videos still start in theater, YouTube's own button keeps the cookie.
+    if (origin === null || starting) return;
     // YouTube writes its own choice for the session, so that is how it returns.
     write(origin, origin ? '' : '; max-age=0');
     origin = null;
     void local?.remove?.(THEATER_COOKIE_ORIGIN)?.catch?.(() => {});
   }
+
+  // Another tab kept it first, or gave it back.
+  globalThis.chrome?.storage?.onChanged?.addListener((changes, area) => {
+    if (area !== 'local' || !changes[THEATER_COOKIE_ORIGIN]) return;
+    const { newValue } = changes[THEATER_COOKIE_ORIGIN];
+    origin = newValue === undefined || newValue === null ? null : String(newValue);
+  });
 
   return {
     async load() {
@@ -67,13 +84,23 @@ window.createTheaterCookie = function createTheaterCookie() {
       }
 
       loaded = true;
+
+      if (early !== null) keep(early);
+    },
+
+    // Yūgen is about to press YouTube's theater button, which saves theater.
+    remember() {
+      if (loaded) keep(read());
+      else early ??= read();
     },
 
     // Holds or restores the cookie. Nothing is written before load().
-    /** @param {boolean} want */
-    sync(want) {
+    // starting: videos still start in theater, by the button.
+    /** @param {boolean} want @param {boolean} [starting] */
+    sync(want, starting = false) {
+      const held = wanted;
       wanted = want;
-      apply();
+      apply(starting && !held);
     },
 
     // YouTube's own theater choice while Yūgen holds the cookie, else null.

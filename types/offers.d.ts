@@ -11,6 +11,8 @@ type OfferButton = {
   readonly face: OfferFace;
   /** native: YouTube's Show still works. */
   setFace(face: OfferFace, state?: { native?: boolean }): void;
+  /** Takes it off the page, with everything it listens to. */
+  remove(): void;
 };
 
 type DecisionValues = { [key: string]: boolean | string | string[] } & { decided?: string[] };

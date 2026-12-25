@@ -102,7 +102,7 @@ async function harness({ stored = {}, kept = {}, pathname = '/watch', search = '
       addEventListener: (type, fn) => { listeners[type] = fn; }
     },
     createOfferButton(words) {
-      const button = { root: new Element('offer'), words, face: words.hide ? 'youtube' : 'none', state: {}, setFace(face, state = {}) { button.face = face; button.state = state; } };
+      const button = { root: new Element('offer'), words, face: words.hide ? 'youtube' : 'none', state: {}, setFace(face, state = {}) { button.face = face; button.state = state; }, remove() { button.root.remove(); } };
       offers.push(button);
 
       return button;

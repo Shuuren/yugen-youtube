@@ -43,6 +43,7 @@
 
   let hints = 0;
   let timer = 0;
+  let waiting = 0;
 
   // The video that already had its question.
   let askedOn = '';
@@ -59,8 +60,16 @@
   const answered = () => open?.button.face === 'yes' || open?.button.face === 'kept';
 
   function close() {
-    open?.button.root.remove();
+    open?.button.remove();
     open = null;
+  }
+
+  /** From the right, clear of the queue button of Yūgen mode. The "i" button comes and goes: offers.css makes room for it. @param {Element} host */
+  function corner(host) {
+    const edge = host.getBoundingClientRect().right;
+    const queue = host.querySelector('.ytp-playlist-menu-button')?.getBoundingClientRect();
+
+    return queue?.width && queue.right > edge - 160 ? Math.round(edge - queue.left + 8) : 12;
   }
 
   /** @param {string} name @param {OfferButton} button */
@@ -73,6 +82,7 @@
     if (!host || host.querySelector(':scope > .yugen-offer') || host.classList.contains('ad-showing')) return false;
     button.root.classList.add('yugen-moment', 'makes-room');
     button.root.classList.toggle('lowered', page.classList.contains('ytzt-reveal-header'));
+    button.root.style.right = `${corner(host)}px`;
     host.append(button.root);
     open = { key: name, button };
     window.setTimeout(() => button.root.classList.add('with-controls'), READ);
@@ -82,7 +92,18 @@
 
   /** @param {string} name @param {boolean} [follows] Right after another one, which it belongs to. */
   function ask(name, follows = false) {
+    window.clearTimeout(waiting);
+
     if (!decisions.may(name) || (!follows && askedOn === video()) || (open?.key === name && open.button.root.isConnected)) return;
+
+    // An ad, a full screen or a tab in the back: it waits, as long as it is still about this video and this view.
+    if (document.hidden || document.fullscreenElement || player()?.classList.contains('ad-showing')) {
+      const [here, yugen] = [video(), isYugen()];
+      waiting = window.setTimeout(() => { if (video() === here && isYugen() === yugen) ask(name, follows); }, 1000);
+
+      return;
+    }
+
     const { change, otherwise, ...words } = QUESTIONS[name];
     let undo = () => {};
 
@@ -103,7 +124,7 @@
         const yes = button.face === 'yes';
 
         if (open?.button === button) close();
-        else button.root.remove();
+        else button.remove();
 
         // Yūgen mode on every video is worth the easier key.
         if (name === 'startInYugen' && yes && isYugen() && decisions.value('zenShortcut') !== 't') ask('useT', true);
@@ -143,8 +164,10 @@
       if (open?.button.root.isConnected || isYugen()) return;
       const theater = decisions.may('startInTheater') && decisions.value('autoZen') && decisions.value('startupMode') === 'theater';
 
-      // An ad is playing, the tab is in the back, or theater is still on its way.
-      if (document.hidden || player()?.classList.contains('ad-showing') || (theater && !document.querySelector('ytd-watch-flexy[theater]'))) {
+      // The tab is in the back, an ad is playing, or the video fills the screen: later. Theater may still be on its way.
+      if (document.hidden || document.fullscreenElement || player()?.classList.contains('ad-showing')) {
+        opened(tries);
+      } else if (theater && !document.querySelector('ytd-watch-flexy[theater]')) {
         if (tries > 0) opened(tries - 1);
       } else if (theater) {
         ask('startInTheater');
@@ -214,6 +237,10 @@
     if (host) chats.observe(host, { attributes: true, attributeFilter: ['live-chat-present-and-expanded'] });
   }
 
+  // Which Back button was passed over on which video.
+  /** @type {Set<string>} */
+  const passed = new Set();
+
   // From the Back buttons (watch-returns.js): used, or passed over.
   /** @type {Window['yugenReturn']} */
   window.yugenReturn = (which, used) => {
@@ -221,7 +248,13 @@
 
     if (!decisions.may(name)) return;
 
-    if (used || decisions.ignored(name) >= IGNORED) ask(name);
+    if (used) {
+      ask(name);
+    } else if (!passed.has(name + video())) {
+      passed.add(name + video());
+
+      if (decisions.ignored(name) >= IGNORED) ask(name);
+    }
   };
 
   new MutationObserver(changed).observe(page, { attributes: true, attributeFilter: ['class'] });

@@ -22,6 +22,23 @@ function offerIcon(viewBox, path, line = false) {
   return svg;
 }
 
+/** @type {HTMLElement|null} */
+let status = null;
+
+/** For screen readers. The region is there before its words are. @param {string} sentence */
+function announce(sentence) {
+  if (!status?.isConnected) {
+    status = document.createElement('div');
+    status.className = 'yugen-status';
+    status.setAttribute('role', 'status');
+    document.body.append(status);
+  }
+
+  const region = status;
+  region.textContent = '';
+  window.setTimeout(() => { region.textContent = sentence; }, 120);
+}
+
 /** @type {Window['createOfferButton']} */
 window.createOfferButton = function createOfferButton(words) {
   const root = document.createElement('div');
@@ -110,6 +127,9 @@ window.createOfferButton = function createOfferButton(words) {
   for (const type of ['click', 'dblclick', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchstart', 'touchend']) {
     root.addEventListener(type, (event) => event.stopPropagation());
   }
+
+  // A mouse press leaves the keyboard where it was, or Space would press Undo instead of pausing.
+  root.addEventListener('mousedown', (event) => event.preventDefault());
 
   for (const type of ['keydown', 'keyup']) {
     root.addEventListener(type, (event) => {
@@ -354,6 +374,9 @@ window.createOfferButton = function createOfferButton(words) {
     mark.disabled = !presses;
     mark.tabIndex = -1;
     mark.setAttribute('aria-hidden', 'true');
+    root.setAttribute('aria-label', plain(sentence) ? `Yūgen: ${plain(sentence)}` : `Yūgen: ${words.about}`);
+
+    if (sentence && next !== 'youtube') announce(plain(sentence));
     parts.main.setAttribute('aria-label', plain(presses ? words.own || '' : sentence));
     parts.this.setAttribute('aria-label', words.ask && other ? one : `${one} ${words.about}`);
     parts.any.setAttribute('aria-label', words.ask ? other : `${other} ${words.about}`);
@@ -375,6 +398,15 @@ window.createOfferButton = function createOfferButton(words) {
   // Nothing has changed under the pointer yet: a quick first press is meant.
   changed = -Infinity;
 
-  return { root, setFace, get face() { return face; } };
+  return {
+    root, setFace,
+    get face() { return face; },
+    remove() {
+      stay();
+      stay = () => {};
+
+      root.remove();
+    }
+  };
 };
 })();

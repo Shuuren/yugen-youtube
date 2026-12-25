@@ -4116,6 +4116,35 @@ async function testTheaterCookie() {
     assert(later.storage.local.writes.length === 0 && later.storage.local.values.theaterCookieOrigin === '0',
       'a later page overwrote the saved theater preference');
 
+    // Before anyone agreed, theater is by YouTube's button, which saves it. A no puts back what was there.
+    seed('');
+    const asked = await createHarness({ hideLiveChat: false, startupMode: 'theater', theaterOnLoad: false });
+    const asking = asked.document.createElement('ytd-watch-flexy');
+    const enter = asked.document.createElement('button');
+    enter.className = 'ytp-size-button';
+    enter.addEventListener('click', () => {
+      asked.document.cookie = 'wide=1; domain=.youtube.com; path=/; secure';
+      asking.setAttribute('theater', '');
+    });
+    asking.append(enter);
+    asked.document.body.append(asking);
+    await asked.settle(2000);
+    assert(asked.document.cookie === 'wide=1' && asked.storage.local.values.theaterCookieOrigin === '', 'what YouTube had was not kept before its button was pressed');
+    asked.storage.emit({ autoZen: { newValue: false }, decided: { newValue: ['startInTheater'] } });
+    await asked.settle();
+    assert(asked.document.cookie === '', 'a no to theater left YouTube starting in theater');
+
+    // An answer is about the next videos: it doesn't change the mode of this one. The popup's switch does.
+    seed('wide=1');
+    const answered = await createHarness({ hideLiveChat: false, startupMode: 'theater' });
+    answered.dispatch('keydown');
+    answered.dispatch('keyup');
+    await answered.settle(1000);
+    answered.storage.emit({ startupMode: { newValue: 'zen' }, decided: { newValue: ['startInYugen'] } });
+    answered.storage.emit({ startupMode: { newValue: 'theater' }, decided: { newValue: [] } });
+    await answered.settle(1000);
+    assert(hasClass(answered, 'ytzt-watch-page'), 'Undo of an answer left Yūgen mode');
+
     // Off: the cookie stays YouTube's.
     seed('wide=0');
     const off = await createHarness({ hideLiveChat: false, theaterOnLoad: false });
