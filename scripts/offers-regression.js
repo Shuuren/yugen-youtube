@@ -170,14 +170,16 @@ async function main() {
   for (let i = 0; i < 3; i += 1) await flush();
   assert(end.press.attributes['aria-pressed'] === 'false' && !end.native.classes.has('yugen-offer-stands-in') && !offer.root.isConnected, 'Show did not hand back to YouTube');
 
-  // Once per page, three times in all, and leaving it is not a no.
+  // Hidden again on the same video: the same offer, and it does not count twice.
   await end.tap(end.press);
-  assert(end.offers.length === 1, 'it asked twice during one video');
+  assert(end.offers.length === 2 && end.local.extrasOffersMemory.asked.hideEndScreen === 1, 'hiding it again did not bring the offer back');
+  await end.tap(end.cancel);
+  assert(end.offers.length === 2, 'a second Extra was offered during one video');
 
   for (const [index, video] of ['?v=two', '?v=three', '?v=four', '?v=five'].entries()) {
     end.go(video);
     await end.tap(end.press);
-    assert(end.offers.length === Math.min(index + 2, 3), `offer ${index + 2} broke the limit of three`);
+    assert(end.offers.length === Math.min(index + 3, 4), `offer ${index + 2} broke the limit of three`);
   }
 
   assert(end.local.extrasOffersMemory.asked.hideEndScreen === 3 && end.local.extrasOffersMemory.never.length === 0, 'the count on this computer is wrong');
@@ -201,6 +203,9 @@ async function main() {
   const [asked] = no.offers;
   asked.words.press('no');
   assert(asked.face === 'which' && no.sync.extrasOffers === undefined, 'the × did not ask what it means');
+  asked.words.press('back');
+  assert(asked.face === 'ask' && no.local.extrasOffersMemory.never.length === 0, 'Back did not return to the offer');
+  asked.words.press('no');
   asked.words.press('this');
   assert(asked.face === 'stopped' && no.local.extrasOffersMemory.never[0] === 'hideEndScreen', 'the no was not kept');
   asked.words.press('undo');

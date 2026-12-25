@@ -2,7 +2,7 @@
 
 ## Next
 
-- **Offers.** When you hide the end screen, cancel the next video or ask YouTube for fewer Shorts, Yūgen offers to always do it, right there. It asks at most three times for each, and once per video. The × turns offers off, for that one or for all. So does **Offer Extras on YouTube** in Extras.
+- **Offers.** When you hide the end screen, cancel the next video or ask YouTube for fewer Shorts, Yūgen offers to always do it, right there. It asks at most three times for each, and once per video. The × turns offers off, for that one or for all. So does **Offer Extras on YouTube** in Extras, where **Ask again** brings back what you turned off.
 - **Hide the end screen** also hides YouTube's own Hide button, which used to stay behind.
 - **Back to video** has its own page with a preview, like the other settings.
 - The **Animations** page no longer scrolls when everything on it already fits.

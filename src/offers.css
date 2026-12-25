@@ -1,21 +1,19 @@
 /* An offered Extra (offer-button.js). Sizes are YouTube's own Hide button:
    24 px tall, 12 px text, 8 px in, a 12 px eye. */
+@property --yugen-behind { syntax: "<number>"; inherits: true; initial-value: 1; }
+
 .yugen-offer {
   --tall: 24px;
-  --size: 12px;
-  --mark: 16px;
   --logo: 16px;
   position: absolute;
   z-index: 14;
-  display: block;
+  display: inline-flex;
+  align-items: center;
   box-sizing: border-box;
   height: var(--tall);
   padding: 0 8px;
-  border-radius: calc(var(--tall) / 2);
-  overflow: hidden;
-  background: #fff;
   color: #0f0f0f;
-  font: 500 var(--size)/var(--tall) Roboto, Arial, sans-serif;
+  font: 500 12px/var(--tall) Roboto, Arial, sans-serif;
   letter-spacing: normal;
   text-align: left;
   text-shadow: none;
@@ -23,15 +21,21 @@
   user-select: none;
   -webkit-user-select: none;
   pointer-events: auto;
+  transform-origin: 100% 50%;
 
   &[data-face="none"] { opacity: 0; pointer-events: none; }
-  &.large { --tall: 32px; --size: 14px; --logo: 20px; padding: 0 12px 0 8px; }
+  &.large { --tall: 32px; --logo: 20px; padding: 0 12px 0 8px; font-size: 14px; }
 
-  /* Inline boxes side by side, not a flex row: the button is as wide as what is in it. */
-  > * { display: inline-flex; vertical-align: top; align-items: center; height: var(--tall); }
+  [hidden] { display: none !important; }
+
+  /* The shape. offer-button.js slides the sheet; this keeps the right end round. */
+  .shell { position: absolute; z-index: -1; top: 0; right: 0; width: 100%; height: 100%; overflow: hidden; border-radius: 0 calc(var(--tall) / 2) calc(var(--tall) / 2) 0; pointer-events: none; }
+  .sheet { position: absolute; inset: 0; border-radius: calc(var(--tall) / 2); background: var(--fill, #fff); }
 
   button {
+    position: relative;
     display: inline-flex;
+    flex: none;
     align-items: center;
     box-sizing: border-box;
     height: var(--tall);
@@ -53,49 +57,40 @@
   svg { display: block; width: 12px; height: 12px; fill: currentColor; }
   svg .line { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }
 
-  .mark { position: relative; flex: none; width: var(--mark); height: var(--tall); transition: width 702ms cubic-bezier(.22, 1, .36, 1); }
+  .words, .piece { display: inline-block; flex: none; }
+  .quiet { color: #606060; }
+
+  .mark { position: relative; flex: none; width: 16px; height: var(--tall); }
   .mark.ours { width: calc(var(--logo) + 5px); }
-  .mark > * { position: absolute; top: 50%; left: 0; translate: 0 -50%; transition: transform 280ms ease-out, opacity 210ms ease, filter 210ms ease; }
+  .mark > * { position: absolute; top: 50%; left: 0; translate: 0 -50%; transition: transform 260ms ease-out, opacity 200ms ease, filter 200ms ease; }
   .mark > i { width: var(--logo); height: var(--logo); border-radius: 4px; background: center / contain no-repeat url(data:image/png;base64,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); }
-  .mark > i, .mark.ours > svg { opacity: 0; filter: blur(1.2px); transform: scale(.8); }
+  .mark > i, .mark.ours > svg { opacity: 0; filter: blur(2px); transform: scale(.7); }
   .mark.ours > i { opacity: 1; filter: none; transform: none; }
 
-  /* The words: a window on one line (offer-text.js). */
-  .cell {
-    position: relative;
-    display: inline-block;
-    overflow: clip;
-    height: var(--tall);
-    line-height: var(--tall);
-    mask-image: linear-gradient(90deg, transparent, #000 var(--yugen-soft-left), #000 calc(100% - var(--yugen-soft-right)), transparent);
-  }
+  .side { margin-right: 8px; padding: 0 9px 0 4px; }
+  .side::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 1px; background: #0002; opacity: var(--yugen-behind); }
+  .side .quiet { transition: color 150ms; }
 
-  .cell > span { display: inline-block; }
-  .cell > .leaving { position: absolute; top: 0; pointer-events: none; }
-
-  /* What stands beside the words opens and closes with them. */
-  .slot { width: 0; overflow: clip; opacity: 0; mask-image: linear-gradient(90deg, #000 calc(100% - var(--yugen-edge)), transparent); }
-  .slot.open { width: auto; opacity: 1; }
-  .slot > * { flex: none; }
-
-  /* The button opens to the left, so Show is uncovered from its right end: the line first. */
-  .side { justify-content: flex-end; mask-image: linear-gradient(270deg, #000 calc(100% - var(--yugen-edge)), transparent); }
-  .side-press { margin-right: 8px; padding: 0 9px 0 4px; border-right: 1px solid #0002; color: #606060; transition: color 150ms; }
-
-  /* A choice's shape is drawn behind its words, so every word sits on one line. */
-  .choice { position: relative; isolation: isolate; margin-left: 6px; padding: 0 8px; transition: padding 702ms cubic-bezier(.22, 1, .36, 1), margin 702ms cubic-bezier(.22, 1, .36, 1); }
-  .choice::before { content: ""; position: absolute; z-index: -1; inset: 2px 0; border-radius: 10px; background: #0000000f; transition: background-color 210ms; }
+  .choice { margin-left: 6px; padding: 0 8px; }
+  .choice::before, .behind { content: ""; border-radius: 10px; background: #0000000f; }
+  .choice::before { position: absolute; z-index: -1; inset: 2px 0; opacity: var(--yugen-behind); transition: background-color 150ms; }
   .choice:disabled { margin-left: .25em; padding: 0; }
-  .choice:disabled::before { background: transparent; }
-  &[data-face="which"] .last.open { margin-right: -6px; }
+  .choice:disabled::before { content: none; }
+  &[data-face="which"] { padding-right: 2px; }
 
-  .end.open { margin-right: -5px; }
-  .close { justify-content: center; width: 24px; color: #606060; transition: color 150ms; }
+  .close { justify-content: center; width: 24px; margin-right: -5px; color: #606060; transition: color 150ms; }
   .close::before { content: ""; position: absolute; width: 16px; height: 16px; border-radius: 50%; transition: background-color 150ms; }
   .close > svg { position: relative; }
 
+  /* Copies of what is going, placed from the right edge. */
+  .ghosts { position: absolute; top: 0; right: 0; width: 0; height: 100%; clip-path: inset(0 4px 0 -100vw); pointer-events: none; }
+  .ghosts > * { position: absolute; top: 0; }
+  .ghosts > .behind { top: 2px; bottom: 2px; }
+  .ghosts > .divider { width: 1px; height: 100%; background: #0002; }
+  .ghosts > .close { margin: 0; }
+
   @media (hover: hover) {
-    .side-press:hover { color: #0f0f0f; }
+    .side:hover .quiet { color: #0f0f0f; }
     .close:hover { color: #0f0f0f; }
     .close:hover::before { background: #00000014; }
     .choice:enabled:hover::before { background: #00000024; }
@@ -112,4 +107,4 @@
 .yugen-offer-row > .yugen-offer { right: 0; }
 
 /* On YouTube's white page a white button has no edge. The player is always dark behind it. */
-html:not([dark]) .yugen-offer-row > .yugen-offer { background: #f2f2f2; }
+html:not([dark]) .yugen-offer-row > .yugen-offer { --fill: #f2f2f2; }

@@ -1,14 +1,27 @@
-type OfferPart = 'words' | 'show' | 'undo' | 'no' | 'this' | 'any';
+type OfferPart = 'words' | 'show' | 'undo' | 'no' | 'back' | 'this' | 'any';
+
+/** YouTube's own button, nothing yet, the offer, a yes, "don't ask about what?", a no. */
+type OfferFace = 'youtube' | 'none' | 'ask' | 'yes' | 'which' | 'stopped';
+
+/** Where a thing ends up, from the button's right edge, and how far from there it starts. */
+type OfferSpan = { left: number; right: number; shift: number };
 
 type OfferButton = {
   root: HTMLElement;
-  readonly face: 'youtube' | 'none' | 'ask' | 'yes' | 'which' | 'stopped';
-  setFace(face: 'youtube' | 'none' | 'ask' | 'yes' | 'which' | 'stopped', state?: { native?: boolean; any?: boolean }): void;
+  readonly face: OfferFace;
+  /** native: YouTube's Show still works. any: every offer was stopped. */
+  setFace(face: OfferFace, state?: { native?: boolean; any?: boolean }): void;
 };
 
 interface Window {
-  offerSpring: { duration: number; easing: string };
-  setOfferText(cell: HTMLElement, text: string, still: boolean): void;
+  offerMotion: {
+    OFFER_SPRING: { duration: number; easing: string };
+    commonRun(a: string, b: string): [number, number, number];
+    letters(pieces: string[]): HTMLElement[];
+    lettersOf(words: Element): HTMLElement[];
+    roomAt(item: OfferSpan, before: OfferSpan, after: OfferSpan): number;
+    setWords(words: HTMLElement, text: string): void;
+  };
   createOfferButton(words: {
     hide: string;
     show: string;

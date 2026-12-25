@@ -1,8 +1,9 @@
 // Offers: right after someone hides something on YouTube themselves, Yūgen
 // offers the Extra that always does it. Never before, and never on its own.
 //
-// It asks up to three times for each Extra and once per video. Leaving it
-// alone is not a no. The × is: for this Extra, or for every offer. The switch
+// It asks up to three times for each Extra and once per video. Taking it back
+// with Show and hiding again brings the same offer back. Leaving it alone is
+// not a no. The × is: for this Extra, or for every offer. The switch
 // for all of them is in the Extras folder.
 (() => {
   const catalog = globalThis.YUGEN_EXTRAS;
@@ -38,8 +39,9 @@
   let memory = { asked: {}, never: [] };
   let ready = false;
 
-  // The page that already had its offer.
+  // The page that already had its offer, and for what.
   let askedOn = '';
+  let askedFor = '';
 
   /** @type {{key: string, button: OfferButton, native: HTMLElement|null, remove: () => void}|null} */
   let open = null;
@@ -50,7 +52,10 @@
 
   /** @param {string} key */
   function mayAsk(key) {
-    return ready && settings.extrasOffers && !settings[key] && !memory.never.includes(key) && (memory.asked[key] || 0) < LIMIT && askedOn !== page();
+    if (!ready || !settings.extrasOffers || settings[key] || memory.never.includes(key)) return false;
+
+    // Hidden, shown and hidden again: the same offer, not a new one.
+    return askedOn === page() ? askedFor === key : (memory.asked[key] || 0) < LIMIT;
   }
 
   /** @param {Record<string, boolean>} change */
@@ -97,6 +102,8 @@
           turned(true);
         } else if (part === 'no') {
           button.setFace('which');
+        } else if (part === 'back') {
+          button.setFace('ask', { native: shown() });
         } else if (part === 'undo') {
           undo();
         } else {
@@ -131,9 +138,12 @@
       button.setFace('ask', { native: shown() });
     }
 
-    askedOn = page();
-    memory.asked[key] = (memory.asked[key] || 0) + 1;
-    remember();
+    if (askedOn !== page()) {
+      askedOn = page();
+      askedFor = key;
+      memory.asked[key] = (memory.asked[key] || 0) + 1;
+      remember();
+    }
 
     const displace = place(button.root);
     open = {
@@ -249,15 +259,21 @@
 
   document.addEventListener('yt-navigate-start', close);
 
+  /** @param {Partial<typeof memory>} [stored] */
+  function recall(stored = {}) {
+    memory = { asked: { ...stored.asked }, never: [...stored.never || []] };
+  }
+
   Promise.all([sync.get(settings), local.get(MEMORY)]).then(([saved, kept]) => {
     for (const key of Object.keys(settings)) settings[key] = saved[key] === true;
-    /** @type {Partial<typeof memory>} */
-    const stored = kept[MEMORY] || {};
-    memory = { asked: { ...stored.asked }, never: [...stored.never || []] };
+    recall(kept[MEMORY]);
     ready = true;
   }, (error) => console.error('[Yūgen] Could not load offers; none are made.', error));
 
   globalThis.chrome.storage.onChanged?.addListener((changes, area) => {
+    // Asked again from the popup, or answered in another tab.
+    if (area === 'local' && changes[MEMORY]) recall(changes[MEMORY].newValue);
+
     if (area !== 'sync') return;
 
     for (const key of Object.keys(settings)) if (changes[key]) settings[key] = changes[key].newValue !== undefined ? changes[key].newValue === true : key === 'extrasOffers' || key === 'animations';
