@@ -344,7 +344,8 @@ window.createOfferButton = function createOfferButton(words) {
     shell.style.width = '';
 
     root.dataset.face = next;
-    mark.dataset.shows = next === 'youtube' ? 'eye' : next === 'which' ? 'arrow' : 'icon';
+    // YouTube's eye only on YouTube's own button. On a Hide of ours our icon says whose it is.
+    mark.dataset.shows = next === 'youtube' && !words.own ? 'eye' : next === 'which' ? 'arrow' : 'icon';
 
     const sentence = {
       youtube: words.hide, none: words.ask, ask: words.ask, yes: words.done, which: 'Don’t ask about', stopped: 'Won’t ask about'
