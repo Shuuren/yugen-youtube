@@ -1,5 +1,5 @@
 // Hide or Keep, on the parts of a video page where YouTube gives no choice:
-// the description, shopping and comments. It shows under the pointer, at the
+// the description, shopping, comments and recommendations. It shows under the pointer, at the
 // part itself, until the part has its answer (decisions.js). YouTube's own
 // Hide is for once, so offers.js asks about always. This one is for good.
 (() => {
@@ -9,26 +9,34 @@
   if (!catalog || !decisions) return;
 
   // head: where the pointer brings the button out. beside: YouTube's own
-  // button there, which ours stands next to.
+  // button there, which ours stands next to. above: in the space over the
+  // part, where it covers nothing, and nothing has to close up after it.
   const PARTS = [
     { key: 'hideDescription', part: 'ytd-watch-metadata #description', head: '', beside: '', name: 'Description', done: 'Description is hidden', kept: 'Description stays' },
     { key: 'hideMerch', part: 'ytd-merch-shelf-renderer', head: '', beside: 'ytd-menu-renderer', name: 'Shopping', done: 'Shopping is hidden', kept: 'Shopping stays' },
-    { key: 'hideComments', part: 'ytd-watch-flexy ytd-comments#comments', head: 'ytd-comments-header-renderer', beside: '', name: 'Comments', done: 'Comments are hidden', kept: 'Comments stay' }
+    { key: 'hideComments', part: 'ytd-watch-flexy ytd-comments#comments', head: 'ytd-comments-header-renderer', beside: '', name: 'Comments', done: 'Comments are hidden', kept: 'Comments stay' },
+    { key: 'hideRelated', part: 'ytd-watch-flexy #related', head: '', beside: '', above: true, name: 'Recommendations', done: 'Recommendations are hidden', kept: 'Recommendations stay' }
   ];
 
   // The pointer passes over the page all the time. This long is looking at it.
   const LOOKED = 1000;
 
+  // How long the button waits for a pointer that left.
+  const SLIPS = 450;
+
   // What is left of a hidden part while Undo is there.
   const ROW = 48;
 
-  /** @typedef {{row: HTMLElement, button: OfferButton, part: HTMLElement, spot: {top: number, right: number}, undo: () => void}} Shown */
+  /** @typedef {{row: HTMLElement, button: OfferButton, part: HTMLElement, above: boolean, spot: {top: number, right: number}, undo: () => void}} Shown */
 
   /** @type {Map<string, Shown>} */
   const shown = new Map();
 
   /** @type {Map<string, number>} */
   const looking = new Map();
+
+  /** @type {WeakMap<HTMLElement, number>} */
+  const leaving = new WeakMap();
 
   // Counted on this video already.
   /** @type {Set<string>} */
@@ -47,14 +55,16 @@
 
   /** @param {Shown} entry @param {boolean} hidden */
   function fold(entry, hidden) {
-    const { row, button, part, spot } = entry;
+    const { row, button, part, spot, above } = entry;
 
     row.style.marginBottom = '';
     window.offerSlide(row, decisions.still(), () => {
       // The Extra's own rule hides the part a moment later. This is the same, at once.
       part.classList.toggle('yugen-part-hidden', hidden);
-      row.style.height = hidden ? `${ROW}px` : '';
       row.classList.toggle('gone', hidden);
+
+      if (above) return;
+      row.style.height = hidden ? `${ROW}px` : '';
       button.root.style.top = `${hidden ? (ROW - 32) / 2 : spot.top}px`;
       button.root.style.right = `${hidden ? 0 : spot.right}px`;
     }, part);
@@ -104,7 +114,7 @@
       }
     });
 
-    button.root.classList.add('large');
+    button.root.classList.toggle('large', !item.above);
     row.append(button.root);
     standsAt(part).before(row);
 
@@ -119,12 +129,26 @@
       right: Math.round(edge.right - (item.beside && middle ? middle.left - 4 : box.right - (item.head ? 0 : 8)))
     };
 
+    if (item.above) {
+      spot.top = -24;
+      spot.right = 0;
+    }
+
     button.root.style.top = `${spot.top}px`;
     button.root.style.right = `${spot.right}px`;
 
     /** @type {Shown} */
-    const entry = { row, button, part, spot, undo() {} };
+    const entry = { row, button, part, spot, above: item.above === true, undo() {} };
     shown.set(item.key, entry);
+  }
+
+  /** It stays a moment, so a pointer that slips off on its way still finds it. @param {HTMLElement|undefined} row @param {boolean} near */
+  function stay(row, near) {
+    if (!row || (!near && !row.classList.contains('near'))) return;
+    window.clearTimeout(leaving.get(row));
+
+    if (near) row.classList.add('near');
+    else leaving.set(row, window.setTimeout(() => row.classList.remove('near'), SLIPS));
   }
 
   /** Seen on three videos without an answer, it no longer comes out. @param {string} key @param {boolean} near */
@@ -155,7 +179,7 @@
       if (over && (shown.has(item.key) || decisions.may(item.key, { daily: false }))) show(item, part);
       const entry = shown.get(item.key);
       const near = Boolean(entry) && (over || own === entry.row);
-      entry?.row.classList.toggle('near', near);
+      stay(entry?.row, near);
       look(item.key, near);
     }
   }

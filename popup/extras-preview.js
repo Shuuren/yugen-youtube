@@ -19,6 +19,7 @@
     hideNotifications: { scene: 'home' },
     hideComments: { scene: 'watch', y: 560 },
     hideDescription: { scene: 'watch', y: 420 },
+    hideRelated: { scene: 'watch' },
     hideMixes: { scene: 'watch' },
     hideMerch: { scene: 'watch', y: 430 },
     hideEndScreen: { scene: 'player', at: 98, time: '12:36 / 12:48' },

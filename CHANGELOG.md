@@ -4,7 +4,7 @@
 
 - **Decide as you browse.** Yūgen asks about things where they are, once, and either answer is the end of it. You don't have to go through the settings.
   - Use YouTube's own way to remove the end screen, the next video, Shorts, shopping, an info card or a Mix, and Yūgen asks if it should always do that.
-  - Put the pointer on the description, shopping or comments and choose **Hide** or **Keep**.
+  - Put the pointer on the description, shopping, comments or recommendations and choose **Hide** or **Keep**.
   - Yūgen asks about its own settings too: how videos start, the `T` key, the top bar, live chat and the Back buttons.
   - After your answer it leaves by itself. **Undo** runs out while you watch, and waits when you reach for it.
   - Ignore a question on three videos and it stops. There are three a day at most. **Ask again** in Extras starts over.
@@ -12,6 +12,7 @@
 - **Back to video** and **Back to timestamp** work in theater mode too.
 - **Load videos in theater** is off until you say you want theater every time, and YouTube forgets it when you close the browser.
 - Live chat can stay closed in theater mode as well.
+- New Extra: **Hide recommendations**, the videos beside the one you watch. The queue and live chat stay where they are.
 - **Back to video** no longer disappears while YouTube shows its Premium card.
 - **Hide Mixes** no longer hides ordinary music videos that YouTube opens with a Mix beside them.
 - **Hide the end screen** also hides YouTube's own Hide button, which used to stay behind.

@@ -131,7 +131,7 @@
       <div class="x-fold" data-x="hideMerch" data-for="hideMerch"><div><section class="x-merch"><header>${icon(I.bag, 20)}<b>Quiet Places store</b><small>Shop</small></header><div class="x-products">${PRODUCTS}</div></section></div></div>
       <div class="x-fold" data-x="hideComments"><div><div class="yt-comments-head"><b>2,184 Comments</b> ${icon(I.sort, 20)} Sort by</div><div class="x-add"><i class="yt-av yt-me"></i><span>Add a comment…</span></div>${COMMENTS}</div></div>
     </div>
-    <aside class="x-secondary">
+    <aside class="x-secondary x-fade" data-x="hideRelated">
       <div class="x-chips"><b>All</b><span>From Quiet Places</span><span>Related</span></div>
       ${rec(0)}
       <div class="x-fold" data-x="hideMixes"><div><div class="yt-rec x-mix"><span class="yt-thumb" style="${thumb(4)}"><span class="x-mix-badge">${icon(I.mix, 18)}Mix</span></span><span class="yt-rec-text"><b>Mix – Quiet Places</b><small>Quiet Places, Northbound, Field Notes and more</small><small>Updated today</small></span></div></div></div>

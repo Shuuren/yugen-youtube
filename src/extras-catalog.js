@@ -96,6 +96,15 @@
         probe: 'ytd-watch-flexy'
       },
       {
+        // Only the videos: the queue, live chat and panels stand in the same column.
+        key: 'hideRelated',
+        group: 'watch',
+        title: 'Hide recommendations',
+        detail: 'Beside the video. The queue and live chat stay',
+        hide: ['ytd-watch-flexy #related', 'ytd-watch-flexy ytd-watch-next-secondary-results-renderer'],
+        probe: 'ytd-watch-flexy'
+      },
+      {
         // YouTube also opens some ordinary music videos with a Mix beside them, by the same link. Only a Mix is drawn as a stack.
         key: 'hideMixes',
         group: 'watch',

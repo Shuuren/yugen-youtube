@@ -11,7 +11,7 @@
 
   const NAMES = Object.entries({
     hideEndScreen: 'end screens', disableAutoplay: 'autoplay', hideShorts: 'Shorts', hideMerch: 'shopping', hideInfoCards: 'info cards', hideMixes: 'Mixes',
-    hideDescription: 'the description', hideComments: 'comments', startInTheater: 'theater', startInYugen: 'Yūgen mode', useT: 'the T key', keepTopBar: 'the top bar', keepLiveChat: 'live chat',
+    hideDescription: 'the description', hideComments: 'comments', hideRelated: 'recommendations', startInTheater: 'theater', startInYugen: 'Yūgen mode', useT: 'the T key', keepTopBar: 'the top bar', keepLiveChat: 'live chat',
     closeLiveChat: 'live chat in theater', keepVideoReturn: 'Back to video', keepTimeReturn: 'Back to timestamp'
   });
 
