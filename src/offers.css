@@ -66,7 +66,9 @@
   .mark > .arrow { left: 2px; width: 13px; height: 13px; }
   .mark[data-shows="eye"] > .eye, .mark[data-shows="icon"] > i, .mark[data-shows="arrow"] > .arrow { opacity: 1; transform: none; }
   .mark[data-shows="arrow"] { color: #606060; transition: color 150ms; }
-  &.large .mark { width: 25px; }
+  &.large .mark:not([data-shows="eye"]) { width: 25px; }
+  &.large .mark > .eye { width: 16px; height: 16px; }
+  &.large .mark[data-shows="eye"] { width: 21px; }
 
   /* A little more to press than the arrow itself. */
   .mark[data-shows="arrow"]::before { content: ""; position: absolute; inset: 0 -2px 0 -8px; }
