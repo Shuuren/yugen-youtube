@@ -30,7 +30,8 @@ window.createOfferButton = function createOfferButton(words) {
   root.setAttribute('aria-label', 'Yūgen');
 
   /** @type {OfferFace} */
-  let face = words.hide ? 'youtube' : 'none';
+  // A decision of ours comes out under the pointer, ready to press.
+  let face = words.own && words.choices ? 'choose' : words.hide ? 'youtube' : 'none';
   let changed = -Infinity;
 
   /** @param {string} name @param {() => void} press */
@@ -77,7 +78,7 @@ window.createOfferButton = function createOfferButton(words) {
   };
 
   const parts = {
-    side: button('side', () => words.press(face === 'ask' ? 'show' : 'undo')),
+    side: button('side', () => words.press(face === 'ask' || face === 'choose' ? 'show' : 'undo')),
     main: button('main', () => words.press('words')),
     this: button('choice', () => words.press('this')),
     any: button('choice', () => words.press('any')),
@@ -348,21 +349,24 @@ window.createOfferButton = function createOfferButton(words) {
     mark.dataset.shows = next === 'youtube' && !words.own ? 'eye' : next === 'which' ? 'arrow' : 'icon';
 
     const sentence = {
-      youtube: words.hide, none: words.ask, ask: words.ask, yes: words.done, which: 'Don’t ask about', stopped: 'Won’t ask about'
+      youtube: words.hide, none: words.ask, ask: words.ask, yes: words.done, which: 'Don’t ask about', stopped: 'Won’t ask about', choose: words.ask, kept: words.kept || ''
     }[next];
 
-    const side = next === 'ask' ? native && words.show : next === 'yes' || stopped ? 'Undo' : '';
+    const side = next === 'ask' || next === 'choose' ? native && words.show : next === 'yes' || next === 'kept' || stopped ? 'Undo' : '';
     const capital = words.about[0].toUpperCase() + words.about.slice(1);
 
     text.label.textContent = sentence;
 
     if (side) text.side.textContent = side;
-    text.this.textContent = stopped ? words.about : capital;
-    text.any.textContent = stopped ? 'anything' : 'Anything';
+    // A decision: both answers stand side by side, and either one is the end of it.
+    const [one, other] = next === 'choose' && words.choices ? words.choices : [capital, 'Anything'];
+    text.this.textContent = stopped ? words.about : one;
+    text.any.textContent = stopped ? 'anything' : other;
 
     parts.side.hidden = !side;
-    parts.this.hidden = !(next === 'which' || (stopped && !any));
-    parts.any.hidden = !(next === 'which' || (stopped && any));
+    const asks = next === 'which' || next === 'choose';
+    parts.this.hidden = !(asks || (stopped && !any));
+    parts.any.hidden = !(asks || (stopped && any));
     parts.close.hidden = next !== 'ask';
     parts.this.disabled = stopped;
     parts.any.disabled = stopped;
@@ -376,8 +380,8 @@ window.createOfferButton = function createOfferButton(words) {
     mark.setAttribute('aria-hidden', String(next !== 'which'));
     mark.setAttribute('aria-label', 'Back');
     parts.main.setAttribute('aria-label', stopped ? `Won’t ask about ${any ? 'anything' : words.about}` : hides ? words.own || '' : sentence);
-    parts.this.setAttribute('aria-label', capital);
-    parts.any.setAttribute('aria-label', 'Anything');
+    parts.this.setAttribute('aria-label', next === 'choose' ? `${one} ${words.about}` : one);
+    parts.any.setAttribute('aria-label', next === 'choose' ? `${other} ${words.about}` : other);
     parts.side.setAttribute('aria-label', side || '');
 
     if (was) morph(was);
@@ -385,11 +389,13 @@ window.createOfferButton = function createOfferButton(words) {
 
     // The part that had the keyboard may be gone: hand it to what comes next.
     if (held && !(document.activeElement instanceof HTMLButtonElement && !document.activeElement.disabled && !document.activeElement.hidden)) {
-      (next === 'ask' ? parts.main : next === 'which' ? parts.this : parts.side).focus({ preventScroll: true });
+      (next === 'ask' ? parts.main : asks ? parts.this : parts.side).focus({ preventScroll: true });
     }
   }
 
   setFace(face);
+  // Nothing has changed under the pointer yet: a quick first press is meant.
+  changed = -Infinity;
 
   return { root, setFace, get face() { return face; } };
 };

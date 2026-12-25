@@ -81,7 +81,7 @@
   .behind { position: absolute; z-index: -1; inset: 2px 0; border-radius: 10px; background: #0000000f; transition: background-color 150ms; }
   .choice:disabled { margin-left: .25em; padding: 0; }
   .choice:disabled > .behind { display: none; }
-  &[data-face="which"] { padding-right: 2px; }
+  &:is([data-face="which"], [data-face="choose"]) { padding-right: 2px; }
 
   .close { justify-content: center; width: 24px; margin-right: -5px; color: #606060; transition: color 150ms; }
   .close::before { content: ""; position: absolute; width: 16px; height: 16px; border-radius: 50%; transition: background-color 150ms; }
