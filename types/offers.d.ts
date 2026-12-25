@@ -21,6 +21,8 @@ interface Window {
     roomAt(item: OfferSpan, before: OfferSpan, after: OfferSpan): number;
   };
   createOfferButton(words: {
+    /** A Hide button of ours, by its full name: pressing it is the answer. */
+    own?: string;
     hide: string;
     show: string;
     eye: Element | null;

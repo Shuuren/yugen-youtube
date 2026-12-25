@@ -39,7 +39,9 @@ Choose which other distractions to hide.
 
 ![Shorts, notifications, the Home feed, Mixes and comments leave YouTube one by one.](images/guide/extras.webp)
 
-Hide an end screen, cancel the next video or ask YouTube for fewer Shorts, and Yūgen offers to always do it. **Offer Extras on YouTube** turns that off.
+Put the pointer on the description, shopping or comments and press **Hide**. They stay hidden on every video.
+
+Hide an end screen, cancel the next video or ask YouTube for fewer Shorts, and Yūgen offers to always do it. **Extras on the page** turns both off.
 
 ## Settings
 

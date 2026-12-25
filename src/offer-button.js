@@ -6,7 +6,7 @@
 (() => {
 const { OFFER_SPRING, commonRun, piece, roomAt } = window.offerMotion;
 
-const OFFER_EYE = 'M12 5C6.5 5 2.5 9.6 1 12c1.5 2.4 5.5 7 11 7s9.5-4.6 11-7c-1.5-2.4-5.5-7-11-7Zm0 3.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7Z';
+const OFFER_EYE = 'M1.6 8S4 3.6 8 3.6 14.4 8 14.4 8 12 12.4 8 12.4 1.6 8 1.6 8ZM8 6.1a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8ZM2.6 13.4 13.4 2.6';
 
 /** @param {string} viewBox @param {string} path @param {boolean} [line] */
 function offerIcon(viewBox, path, line = false) {
@@ -58,7 +58,7 @@ window.createOfferButton = function createOfferButton(words) {
     return element;
   }
 
-  const eye = words.eye ? /** @type {Element} */ (words.eye.cloneNode(true)) : offerIcon('0 0 24 24', OFFER_EYE);
+  const eye = words.eye ? /** @type {Element} */ (words.eye.cloneNode(true)) : offerIcon('0 0 16 16', OFFER_EYE, true);
   // YouTube's own is told to fill its box; here the stylesheet sizes it.
   eye.removeAttribute('style');
 
@@ -365,14 +365,16 @@ window.createOfferButton = function createOfferButton(words) {
     parts.close.hidden = next !== 'ask';
     parts.this.disabled = stopped;
     parts.any.disabled = stopped;
-    parts.main.disabled = next !== 'ask';
+    // On end screens YouTube's own Hide is pressed. A Hide of ours is pressed here.
+    const hides = Boolean(words.own) && next === 'youtube';
+    parts.main.disabled = next !== 'ask' && !hides;
 
     // With the offer the icon is part of the words beside it; after the × it is the way back.
-    mark.disabled = next !== 'ask' && next !== 'which';
+    mark.disabled = next !== 'ask' && next !== 'which' && !hides;
     mark.tabIndex = next === 'which' ? 0 : -1;
     mark.setAttribute('aria-hidden', String(next !== 'which'));
     mark.setAttribute('aria-label', 'Back');
-    parts.main.setAttribute('aria-label', stopped ? `Won’t ask about ${any ? 'anything' : words.about}` : sentence);
+    parts.main.setAttribute('aria-label', stopped ? `Won’t ask about ${any ? 'anything' : words.about}` : hides ? words.own || '' : sentence);
     parts.this.setAttribute('aria-label', capital);
     parts.any.setAttribute('aria-label', 'Anything');
     parts.side.setAttribute('aria-label', side || '');

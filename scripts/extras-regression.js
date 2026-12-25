@@ -69,6 +69,11 @@ async function main() {
   const keys = catalog.items.map((item) => item.key);
   assert(new Set(keys).size === keys.length, 'an Extras key is listed twice');
 
+  // Every Hide button on the page switches a real Extra, on the part that Extra hides.
+  const buttons = read('src/hide-buttons.js');
+  const parts = Array.from(buttons.matchAll(/\{ key: '(\w+)', part: '([^']+)'/g), ([, key, part]) => ({ key, part }));
+  assert(parts.length === 3 && parts.every(({ key, part }) => catalog.items.find((item) => item.key === key)?.hide.includes(part)), 'a Hide button and its Extra disagree about the part');
+
   // Nothing is hidden by default.
   const fresh = harness();
   await flush();

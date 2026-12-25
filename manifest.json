@@ -36,6 +36,7 @@
         "src/offer-text.js",
         "src/offer-button.js",
         "src/offers.js",
+        "src/hide-buttons.js",
         "src/header-motion.js",
         "src/chat-exit.js",
         "src/panel-motion.js",

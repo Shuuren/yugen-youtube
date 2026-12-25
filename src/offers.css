@@ -114,3 +114,12 @@
 
 /* On YouTube's white page a white button has no edge. The player is always dark behind it. */
 html:not([dark]) .yugen-offer-row > .yugen-offer { --fill: #f2f2f2; }
+
+/* Hide buttons of ours (hide-buttons.js): a row of no height above the part, the button over its corner. */
+.yugen-hide-row { position: relative; z-index: 3; height: 0; }
+.yugen-hide-row > .yugen-offer { z-index: 0; opacity: 0; pointer-events: none; transition: opacity 140ms ease; }
+.yugen-hide-row:is(.near, .kept, :focus-within) > .yugen-offer { opacity: 1; pointer-events: auto; }
+.yugen-part-hidden { display: none !important; }
+
+/* On the white page, as above. The description has a grey box of its own, where white shows. */
+html:not([dark]) .yugen-hide-row:not([data-part="description"]) > .yugen-offer, html:not([dark]) .yugen-hide-row.kept > .yugen-offer { --fill: #f2f2f2; }
