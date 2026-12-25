@@ -79,6 +79,8 @@ window.createOfferButton = function createOfferButton(words) {
   }
 
   const eye = words.eye ? /** @type {Element} */ (words.eye.cloneNode(true)) : offerIcon('0 0 24 24', OFFER_EYE);
+  // YouTube's own is told to fill its box; here the stylesheet sizes it.
+  eye.removeAttribute('style');
   const logo = document.createElement('i');
   const mark = document.createElement('span');
   mark.className = 'mark';
@@ -155,6 +157,8 @@ window.createOfferButton = function createOfferButton(words) {
    * @param {{native?: boolean, any?: boolean}} [state] native: YouTube's Show still works. any: every offer was stopped.
    */
   function setFace(next, { native = false, any = false } = {}) {
+    // Read once, so the browser has drawn how it was: without it the eye would not fade into the icon.
+    root.getBoundingClientRect();
     const still = words.still();
     const held = root.contains(document.activeElement);
     const stopped = next === 'stopped';
