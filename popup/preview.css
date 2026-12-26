@@ -139,9 +139,7 @@
 }
 .demo.show-panel { --duration: 290ms; }
 .demo-video { position: absolute; inset: 0; }
-.demo-frame { display: grid; place-items: center; height: 100%; }
-.demo-frame { background: #000 url(assets/frame.jpg) center / cover; }
-.demo-frame svg { display: none; }
+.demo-frame { height: 100%; background: #000 url(assets/frame.jpg) center / cover; }
 .demo.show-panel .demo-frame { transform: translateX(-21%) scale(.909); }
 .demo .sample-controls i { transform-origin: left; background: linear-gradient(to right, #ff304f var(--preview-elapsed, 24.4%), #7778 0); }
 .demo:has([data-time="0:00"][aria-pressed="true"]) { --preview-elapsed: 0%; }
