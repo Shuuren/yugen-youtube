@@ -65,7 +65,7 @@ html.ytzt-returns:not(:fullscreen, :-webkit-full-screen-ancestor) .ytzt-back-vid
 .ytzt-back-video { filter: drop-shadow(0 2px 4px #0003); }
 /* The click target shrinks at once, even while the words are fading out. */
 .ytzt-back-video.ytzt-compact .ytzt-return-face { pointer-events: none; }
-.ytzt-back-video.ytzt-compact:is(:not(:focus-visible), .ytzt-by-sort) .ytzt-return-face {
+.ytzt-back-video.ytzt-compact:not(:focus-visible) .ytzt-return-face {
   clip-path: inset(0 calc(50% - 15px) round 20px);
   &::before { transform: none; }
   /* The words gather to the middle as the arrow arrives there. */
@@ -74,7 +74,7 @@ html.ytzt-returns:not(:fullscreen, :-webkit-full-screen-ancestor) .ytzt-back-vid
 
 @media (hover: hover) and (pointer: fine) {
   .ytzt-back-video:hover .ytzt-return-face { background: var(--ytzt-pill-hover, #eee); }
-  .ytzt-back-video.ytzt-compact:not(.ytzt-by-sort):hover .ytzt-return-face {
+  .ytzt-back-video.ytzt-compact:hover .ytzt-return-face {
     pointer-events: auto;
     clip-path: inset(0 round 20px);
     &::before { transform: translateX(calc(19px - 50%)); }
@@ -149,12 +149,12 @@ html.ytzt-watch-page.ytzt-hide-header:not(.ytzt-reading-header, .ytzt-reveal-hea
   #ytzt-back-tip { left: auto; right: -42px; transform: none; }
 
   /* Reopen toward the text column, clear of each comment's menu. */
-  .ytzt-back-video.ytzt-compact:not(.ytzt-by-sort):focus-visible .ytzt-return-face {
+  .ytzt-back-video.ytzt-compact:focus-visible .ytzt-return-face {
     translate: calc(15px - 50%) 0;
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .ytzt-back-video.ytzt-compact:not(.ytzt-by-sort):hover .ytzt-return-face {
+    .ytzt-back-video.ytzt-compact:hover .ytzt-return-face {
       translate: calc(15px - 50%) 0;
     }
   }
@@ -172,13 +172,6 @@ html.ytzt-watch-page.ytzt-hide-header:not(.ytzt-reading-header, .ytzt-reveal-hea
   html.ytzt-returns:not(:fullscreen, :-webkit-full-screen-ancestor) .ytzt-back-video:not([hidden]) {
     right: 66px;
     font-size: 12px;
-
-    &.ytzt-by-sort {
-      /* Change sides immediately when a menu replaces Sort by under us. */
-      right: 18px;
-      &:focus-visible { outline: 2px solid #3ea6ff; }
-      & #ytzt-back-tip { right: -6px; }
-    }
   }
 
   .ytzt-back-video:not(.ytzt-compact) .ytzt-return-face { translate: 11px 0; }
@@ -323,13 +316,13 @@ ytd-menu-popup-renderer .ytzt-return-item + #items { padding-top: 0; }
       &::before { transition: transform var(--ytzt-pill-open); }
       & > span { transition: opacity 180ms ease-out 120ms, filter 180ms ease-out 120ms, scale 180ms ease-out 120ms; }
     }
-    & .ytzt-back-video.ytzt-compact:is(:not(:focus-visible), .ytzt-by-sort) .ytzt-return-face {
+    & .ytzt-back-video.ytzt-compact:not(:focus-visible) .ytzt-return-face {
       transition: clip-path var(--ytzt-pill-move) 20ms, translate var(--ytzt-pill-move) 20ms;
       &::before { transition: transform var(--ytzt-pill-meet); }
       & > span { transition: opacity 200ms ease-out, filter 200ms ease-out, scale var(--ytzt-pill-meet); }
     }
     @media (hover: hover) and (pointer: fine) {
-      & .ytzt-back-video.ytzt-compact:not(.ytzt-by-sort):hover .ytzt-return-face {
+      & .ytzt-back-video.ytzt-compact:hover .ytzt-return-face {
         transition: clip-path var(--ytzt-pill-open), translate var(--ytzt-pill-open);
         &::before { transition: transform var(--ytzt-pill-open); }
         & > span { transition: opacity 180ms ease-out 120ms, filter 180ms ease-out 120ms, scale 180ms ease-out 120ms; }
