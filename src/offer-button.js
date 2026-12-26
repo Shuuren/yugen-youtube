@@ -141,9 +141,9 @@ window.createOfferButton = function createOfferButton(words) {
   parts.any.append(text.any);
 
   // Three lines, so that the × can turn into an arrow (offers.css).
-  const cross = offerIcon('0 0 12 12', 'M3 3L9 9');
+  const cross = offerIcon('0 0 12 12', 'M1.8 6L10.2 6');
 
-  for (const path of ['M6 6L9 3', 'M6 6L3 9']) {
+  for (const path of ['M6 6L6 1.8', 'M6 6L6 10.2']) {
     const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     line.setAttribute('d', path);
     cross.append(line);
@@ -259,7 +259,7 @@ window.createOfferButton = function createOfferButton(words) {
       width: edge - sheet.getBoundingClientRect().left,
       edge,
       mark: at(mark, edge),
-      close: parts.close.hidden ? null : crossAt(),
+      close: parts.close.hidden ? null : { ...crossAt(), back: parts.close.classList.contains('yugen-way-back') },
       texts: Object.fromEntries(Object.entries(text).map(([key, holder]) => {
         if (holder.closest('[hidden]')) return [key, null];
 
@@ -417,6 +417,13 @@ window.createOfferButton = function createOfferButton(words) {
         leave(behind, before.frame, pull(key === 'side' ? 'mark' : key, before.frame));
       }
     }
+
+    if (was.close && !closeNow) {
+      const copy = /** @type {HTMLElement} */ (parts.close.cloneNode(true));
+      copy.hidden = false;
+      copy.classList.toggle('yugen-way-back', was.close.back);
+      leave(copy, was.close, pull('close', was.close));
+    }
   }
 
   /** @type {OfferButton['setFace']} */
@@ -467,6 +474,7 @@ window.createOfferButton = function createOfferButton(words) {
     parts.any.disabled = stopped;
     parts.close.hidden = !words.stop || !chooses;
     parts.close.setAttribute('aria-label', next === 'which' ? 'Back' : 'Don’t ask again');
+    parts.close.classList.toggle('yugen-way-back', next === 'which');
     root.classList.toggle('wordless', !sentence);
     parts.main.disabled = !presses;
     mark.disabled = !presses;

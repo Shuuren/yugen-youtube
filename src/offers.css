@@ -116,14 +116,18 @@
     }
   }
 
-  /* The × turns into the way back where it stands: one line lies down, the halves of the other become the point. */
-  .close path { transition: d 260ms cubic-bezier(.32, .72, 0, 1); }
-  .close path:nth-child(1) { d: path("M3 3L9 9"); }
-  .close path:nth-child(2) { d: path("M6 6L9 3"); }
-  .close path:nth-child(3) { d: path("M6 6L3 9"); }
-  &[data-face="which"] .close path:nth-child(1) { d: path("M2.4 6L9.6 6"); }
-  &[data-face="which"] .close path:nth-child(2) { d: path("M2.4 6L5.4 3"); }
-  &[data-face="which"] .close path:nth-child(3) { d: path("M2.4 6L5.4 9"); }
+  /* The × turns into the way back where it stands. It is a cross on its corner: as it turns upright one line becomes the
+     arrow's shaft, and the halves of the other slide to its end and fold into the point. */
+  .close { --turn: 500ms linear(0, 0.072, 0.218, 0.376, 0.521, 0.641, 0.736, 0.809, 0.863, 0.903, 0.932, 0.952, 0.967, 0.977, 0.984, 0.989, 0.993, 0.995, 0.997, 0.998, 1); }
+  .close > svg { rotate: 135deg; transition: rotate var(--turn); }
+  .close path { transition: d var(--turn); }
+  .close path:nth-child(1) { d: path("M1.8 6L10.2 6"); }
+  .close path:nth-child(2) { d: path("M6 6L6 1.8"); }
+  .close path:nth-child(3) { d: path("M6 6L6 10.2"); }
+  .close.yugen-way-back > svg { rotate: 0deg; }
+  .close.yugen-way-back path:nth-child(1) { d: path("M2.4 6L9.8 6"); }
+  .close.yugen-way-back path:nth-child(2) { d: path("M2.4 6L5.6 2.8"); }
+  .close.yugen-way-back path:nth-child(3) { d: path("M2.4 6L5.6 9.2"); }
 
 
 
