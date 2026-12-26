@@ -57,9 +57,7 @@ const DEFAULT_SETTINGS = {
   ...EXTRA_DEFAULTS
 };
 
-/** @typedef {HTMLInputElement|HTMLSelectElement} SettingControl */
-
-/** @type {Record<string, SettingControl>} */
+/** @type {Record<string, HTMLInputElement>} */
 const controls = Object.fromEntries(
   Object.keys(DEFAULT_SETTINGS)
     .map((key) => [key, document.getElementById(key)])
@@ -173,13 +171,7 @@ function hydrateControls(settings) {
   }
 
   for (const [key, control] of Object.entries(controls)) {
-    const value = settingValues[key];
-
-    if (control.type === 'checkbox') {
-      control.checked = value === true;
-    } else {
-      control.value = String(value);
-    }
+    control.checked = settingValues[key] === true;
   }
 }
 
@@ -196,9 +188,9 @@ function bindControlEvents() {
 
   for (const [key, control] of Object.entries(controls)) {
     control.addEventListener('change', () => {
-      currentSettings = { ...currentSettings, [key]: getControlValue(control) };
+      currentSettings = { ...currentSettings, [key]: control.checked };
       updateConditionalControls();
-      persistSetting(key, getControlValue(control));
+      persistSetting(key, control.checked);
     });
   }
 }
@@ -253,18 +245,6 @@ function publishWriteStatus() {
   }
 
   setStatus('Settings saved.');
-}
-
-/**
- * @param {SettingControl} control
- * @returns {boolean|number|string}
- */
-function getControlValue(control) {
-  if (control.type === 'checkbox') {
-    return control.checked;
-  }
-
-  return control.value;
 }
 
 /**
