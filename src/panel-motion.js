@@ -225,43 +225,36 @@ window.createPanelMotion = function createPanelMotion(resizePlayer) {
           }
         });
       }
+    } else {
+      if (slices) {
+        const shift = stacked ? '0 ' + distance + 'px' : distance + 'px 0';
 
-      const clock = effects[0];
-      clock.oncancel = clock.onfinish = () => {
-        if (running?.clock === clock) finish();
-      };
+        for (const { node: piece, transform, opacity: initial, clipPath } of slices) {
+          effects.push(piece.animate([
+            { transform, clipPath, opacity: initial, translate: '0 0' },
+            { transform, clipPath, opacity: 0, translate: shift }
+          ], timing));
+        }
+      } else {
+        animate(node, 'translate' + axis + '(' + hidden + 'px)', 'translate' + axis + '(' + distance * (1 - to) + 'px)',
+          alpha, to);
+      }
 
-      return { clock, effects, movie, node, from, to, alpha: 1, previous: back };
-    }
-
-    if (slices) {
-      const shift = stacked ? '0 ' + distance + 'px' : distance + 'px 0';
-
-      for (const { node: piece, transform, opacity: initial, clipPath } of slices) {
-        effects.push(piece.animate([
-          { transform, clipPath, opacity: initial, translate: '0 0' },
-          { transform, clipPath, opacity: 0, translate: shift }
+      // YouTube's cards can be translucent. Trim the outgoing list exactly
+      // at the arriving edge, including the different native card margins.
+      if (back && !slices) {
+        const edge = stacked ? bounds.bottom - panel.top : bounds.right - panel.left;
+        /** @param {number} cut */
+        const clip = (cut) => stacked ? 'inset(0 0 ' + cut + 'px 0)' : 'inset(0 ' + cut + 'px 0 0)';
+        const offset = 'translate' + axis + '(' + distance * (1 - from) + 'px)';
+        effects.push(back.animate([
+          { transform: offset, clipPath: clip(edge - distance * from), opacity: opacity ?? 1 },
+          { transform: 'none', clipPath: clip(edge), opacity: 0 }
         ], timing));
       }
-    } else {
-      animate(node, 'translate' + axis + '(' + hidden + 'px)', 'translate' + axis + '(' + distance * (1 - to) + 'px)',
-        alpha, to);
-    }
 
-    // YouTube's cards can be translucent. Trim the outgoing list exactly
-    // at the arriving edge, including the different native card margins.
-    if (back && !slices) {
-      const edge = stacked ? bounds.bottom - panel.top : bounds.right - panel.left;
-      /** @param {number} cut */
-      const clip = (cut) => stacked ? 'inset(0 0 ' + cut + 'px 0)' : 'inset(0 ' + cut + 'px 0 0)';
-      const offset = 'translate' + axis + '(' + distance * (1 - from) + 'px)';
-      effects.push(back.animate([
-        { transform: offset, clipPath: clip(edge - distance * from), opacity: opacity ?? 1 },
-        { transform: 'none', clipPath: clip(edge), opacity: 0 }
-      ], timing));
+      if (delta) movePlayer(movie, box.width, box.height, dx, dy, animate);
     }
-
-    if (delta) movePlayer(movie, box.width, box.height, dx, dy, animate);
 
     const clock = effects[0];
     clock.oncancel = clock.onfinish = () => {
