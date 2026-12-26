@@ -208,7 +208,8 @@ let playlistDocked = false;
 /** @type {{list: Element, panel: Element|null, chat: boolean, until: number}|null} */
 let pendingPlaylist = null;
 
-let chatHandled = false;
+/** @type {'waiting'|'handled'|'viewer'} */
+let chatStartup = 'waiting';
 
 let chatStartupTimer = 0;
 
@@ -429,9 +430,23 @@ function bindEvents() {
   watchReturns.bind();
   // The viewer's own press on live chat has the last word.
   document.addEventListener('click', (event) => {
-    if (event.isTrusted && event.target instanceof Element && event.target.closest(CHAT_PLACES)) window.clearTimeout(theaterChatTimer);
+    if (!event.isTrusted || !(event.target instanceof Element)) return;
 
-    if (event.isTrusted && event.target instanceof Element && event.target.closest('.ytp-size-button')) theaterByYugen = false;
+    if (event.target.closest('.ytp-size-button')) theaterByYugen = false;
+
+    if (event.target.closest(CHAT_PLACES)) window.clearTimeout(theaterChatTimer);
+
+    // The localized chat toggle is a direct child of the group, unlike Like and Dislike.
+    const toggle = event.target.closest('.ytp-fullscreen-quick-actions toggle-button-view-model');
+
+    if (event.target.closest('.ytp-fullscreen-quick-actions button[aria-label="Live chat"], ytd-live-chat-frame #show-hide-button') ||
+      (toggle?.parentElement?.tagName === 'YT-PLAYER-QUICK-ACTION-BUTTONS' && theaterHost?.querySelector('ytd-live-chat-frame#chat'))) {
+      finishStartupChat();
+      window.clearTimeout(theaterChatTimer);
+      clearLiveChatLookupTimer();
+
+      if (!theaterHost?.hasAttribute('live-chat-present-and-expanded')) chatStartup = 'viewer';
+    }
   }, true);
   document.addEventListener('keydown', handlePanelEscape, true);
   globalThis.chrome?.runtime?.onMessage?.addListener((message, _sender, reply) => {
@@ -519,8 +534,13 @@ function syncTheaterView(watchPage) {
     theaterHost = host;
 
     if (host) {
-      theaterObserver = new MutationObserver(() => syncTheaterView(isWatchPage()));
-      theaterObserver.observe(host, { attributes: true, attributeFilter: ['theater'] });
+      theaterObserver = new MutationObserver((records) => {
+        if (chatStartup === 'viewer' && records.some((record) => record.attributeName === 'live-chat-present-and-expanded') &&
+          !host.hasAttribute('live-chat-present-and-expanded')) chatStartup = 'handled';
+
+        if (records.some((record) => record.attributeName === 'theater')) syncTheaterView(isWatchPage());
+      });
+      theaterObserver.observe(host, { attributes: true, attributeFilter: ['theater', 'live-chat-present-and-expanded'] });
     }
   }
 
@@ -553,7 +573,7 @@ function closeTheaterChat(tries = 30) {
   window.clearTimeout(theaterChatTimer);
   const host = document.querySelector(WATCH_HOST);
 
-  if (!settings.closeChatInTheater || zenEnabled || !host?.hasAttribute('theater') || theaterChatFor !== currentVideo()) return;
+  if (chatStartup === 'viewer' || !settings.closeChatInTheater || zenEnabled || !host?.hasAttribute('theater') || theaterChatFor !== currentVideo()) return;
 
   const hide = host.hasAttribute('live-chat-present-and-expanded') ? getHideChatAction() : null;
 
@@ -947,6 +967,8 @@ function handlePlayerClick(event) {
   const sizeButton = event.isTrusted ? event.target.closest('.ytp-size-button') : null;
 
   if (sizeButton) {
+    if (zenEnabled && !settings.autoZen) theaterCookie.release();
+
     // YouTube's own transition runs as the mode change (page-transitions.js).
     // Leaving Yūgen mode waits to happen inside it.
     if (!zenEnabled || !modeMotion.withYoutube(yieldToNativeTheater)) yieldToNativeTheater();
@@ -955,15 +977,6 @@ function handlePlayerClick(event) {
   }
 
   if (!zenEnabled) return;
-
-  // A user opening chat wins even on a localized player. The live toggle
-  // is a direct child of the action group, unlike Like and Dislike.
-  const toggle = event.target.closest('.ytp-fullscreen-quick-actions toggle-button-view-model');
-
-  if (event.target.closest('.ytp-fullscreen-quick-actions button[aria-label="Live chat"], ytd-live-chat-frame #show-hide-button') ||
-    (event.isTrusted && toggle?.parentElement?.tagName === 'YT-PLAYER-QUICK-ACTION-BUTTONS' && nativePanelsRoot?.querySelector('ytd-live-chat-frame#chat'))) {
-    finishStartupChat();
-  }
 
   if (event.target.closest('.ytp-playlist-menu-button')) {
     const flexy = event.target.closest('ytd-watch-flexy');
@@ -1004,7 +1017,8 @@ function forceNativeTheater() {
 
   const button = watchFlexy.querySelector('.ytp-size-button');
 
-  if (!(button instanceof HTMLElement) || !isVisible(button) || !isTheaterEnterControl(button)) return;
+  // Before playback YouTube hides the controls, but the size button already works.
+  if (!(button instanceof HTMLElement) || button.closest('.ytp-player-minimized') || !isTheaterEnterControl(button)) return;
 
   // YouTube may render an enabled-looking button before its handler is bound.
   // Wait for the actual theater attribute and never toggle an exiting player.
@@ -1061,6 +1075,7 @@ function leaveZenMode() {
 
   if (zenOrigin === 'theater' || !(button instanceof HTMLElement) || !isVisible(button) ||
     !document.querySelector(WATCH_HOST)?.hasAttribute('theater')) {
+    if (!settings.autoZen) syncTheaterCookie();
     toggleZenMode();
 
     return;
@@ -1068,6 +1083,8 @@ function leaveZenMode() {
 
   if (!modeMotion.withYoutube(yieldToNativeTheater)) yieldToNativeTheater();
   button.click();
+
+  if (!settings.autoZen) syncTheaterCookie();
 }
 
 /** @param {HTMLButtonElement} button */
@@ -1649,7 +1666,7 @@ function syncPlayerPanels(active) {
 
   if (!active || !settings.hideLiveChat || !chat) {
     if (chatStartupTimer) finishStartupChat();
-  } else if (!chatHandled && !chatStartupTimer) {
+  } else if (chatStartup === 'waiting' && !chatStartupTimer) {
     // Don't narrow the video for a chat about to close. Fail open if the
     // player does not supply a functioning hide action on this layout.
     chatStartupTimer = window.setTimeout(() => {
@@ -1748,23 +1765,24 @@ function getHideChatAction() {
 }
 
 function finishStartupChat() {
-  chatHandled = true;
+  if (chatStartup === 'waiting') chatStartup = 'handled';
   window.clearTimeout(chatStartupTimer);
   chatStartupTimer = 0;
 }
 
 function resetStartupChat() {
   finishStartupChat();
-  chatHandled = false;
+
+  if (chatStartup !== 'viewer') chatStartup = 'waiting';
 }
 
 function closeStartupChat() {
-  if (!settings.hideLiveChat || chatHandled || !chatStartupTimer || !zenEnabled || document.fullscreenElement) return;
+  if (!settings.hideLiveChat || chatStartup !== 'waiting' || !chatStartupTimer || !zenEnabled || document.fullscreenElement) return;
 
   const hide = getHideChatAction();
 
   if (hide) {
-    chatHandled = true;
+    chatStartup = 'handled';
     hide.click();
   }
 }
@@ -1917,6 +1935,7 @@ function handleLiveChatMutations(records) {
     }
 
     if (isLiveChatCollapseMutation(record)) {
+      if (chatStartup === 'viewer') chatStartup = 'handled';
       resolveCollapsedLiveChat();
       continue;
     }
@@ -2102,7 +2121,7 @@ function resolveCollapsedLiveChat() {
 }
 
 function scheduleLiveChatLookup(resetAttempts = false) {
-  if (!settings.hideLiveChat || !zenEnabled || !isWatchPage() || document.fullscreenElement || usesNativeTheater()) {
+  if (chatStartup === 'viewer' || !settings.hideLiveChat || !zenEnabled || !isWatchPage() || document.fullscreenElement || usesNativeTheater()) {
     return;
   }
 
@@ -2168,6 +2187,7 @@ function hasLiveChatRetryBudget() {
 }
 
 function hideLiveChatByClick() {
+  if (chatStartup === 'viewer') return;
   const chatFrame = getLiveChatFrameHost();
 
   if (!chatFrame) {
@@ -2407,6 +2427,7 @@ function handleNavigation() {
       watchNavigationTarget(link.getAttribute('href') || '') === nextTarget);
 
     syncLiveChatObserver(false);
+    chatStartup = 'waiting';
     resetWatchSurfaceState();
     applyStartupPreference();
     leaveOwnTheater();
@@ -2513,6 +2534,8 @@ function handleTheaterKey(event) {
 
   if (zenEnabled) {
     markShortcutHandled(event);
+
+    if (!settings.autoZen) theaterCookie.release();
     toggleZenMode();
 
     return;

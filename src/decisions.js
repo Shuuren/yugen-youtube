@@ -77,6 +77,13 @@
   window.yugenDecisions = {
     value: (key) => values[key],
     open,
+    agrees(key, face) {
+      if (face === 'yes') return values[key] === true;
+
+      if (face === 'kept' || face === 'stopped') return !open(key) && values[key] !== true;
+
+      return open(key);
+    },
     may: (key, { daily = true } = {}) => open(key) && (memory.asked[key] || 0) < PER_QUESTION && (!daily || memory.day !== day() || memory.today < PER_DAY),
     asked(key, { daily = true } = {}) {
       const today = memory.day === day() ? memory.today : 0;

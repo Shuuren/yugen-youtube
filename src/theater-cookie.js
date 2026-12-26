@@ -62,6 +62,14 @@ window.createTheaterCookie = function createTheaterCookie() {
     if (origin === null || starting) return;
     // YouTube writes its own choice for the session, so that is how it returns.
     write(origin, origin ? '' : '; max-age=0');
+    release();
+  }
+
+  // A viewer's own theater choice supersedes the saved value.
+  function release() {
+    early = null;
+
+    if (origin === null) return;
     origin = null;
     void local?.remove?.(THEATER_COOKIE_ORIGIN)?.catch?.(() => {});
   }
@@ -74,6 +82,7 @@ window.createTheaterCookie = function createTheaterCookie() {
   });
 
   return {
+    release,
     async load() {
       try {
         const saved = await local?.get(THEATER_COOKIE_ORIGIN);

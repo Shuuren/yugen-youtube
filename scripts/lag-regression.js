@@ -1032,6 +1032,23 @@ async function testStartupAndShortcutChoices() {
 }
 
 async function testDelayedTheaterStart() {
+  // Before playback the controls have no box, but the theater action works.
+  const waiting = await createHarness({ startupMode: 'theater', theaterOnLoad: false });
+  const { flexy: watch } = appendPanelSurface(waiting);
+  watch.removeAttribute('theater');
+  const movie = waiting.document.createElement('div');
+  movie.id = 'movie_player';
+  movie.className = 'unstarted-mode ytp-hide-controls';
+  const size = waiting.document.createElement('button');
+  size.className = 'ytp-size-button';
+  size.setAttribute('aria-label', 'Theater mode (t)');
+  size.getBoundingClientRect = () => ({ width: 0, height: 0 });
+  size.addEventListener('click', () => watch.setAttribute('theater', ''));
+  movie.append(size);
+  watch.append(movie);
+  await waiting.settle(2000);
+  assert(watch.hasAttribute('theater'), 'theater waited for playback');
+
   for (const outcome of ['delayed', 'unavailable', 'manual', 'answered']) {
     const harness = await createHarness({ startupMode: 'theater' });
     const flexy = harness.document.createElement('ytd-watch-flexy');
@@ -1794,6 +1811,81 @@ async function testPanelSwitches() {
   assert(harness.document.activeElement === player, 'missing quick action did not return focus to the player');
   // With nothing left to close, Esc steps down from Yūgen mode (testEscapeSteps).
   assert(escape(player).defaultPrevented && !hasClass(harness, 'ytzt-watch-page'), 'Esc without a panel did not leave Yūgen mode');
+}
+
+async function testViewerChat() {
+  for (const path of ['reentry', 'theater', 'fallback', 'fullscreen']) {
+    const fullscreen = path === 'fullscreen';
+    const h = await createHarness({ animations: false, zenShortcut: 'shift-t', startupMode: fullscreen ? 'theater' : 'zen', closeChatInTheater: fullscreen || path === 'theater' });
+    const surface = appendChatSurface(h);
+    const { flexy, frame } = surface;
+    const button = h.document.createElement('button');
+
+    const hide = () => {
+      frame.setAttribute('collapsed', '');
+      flexy.removeAttribute('live-chat-present-and-expanded');
+      button.setAttribute('aria-label', 'Live chat');
+      button.setAttribute('aria-pressed', 'false');
+    };
+
+    const toggle = appendChatControl(surface, 'Hide chat', hide);
+    const actions = h.document.createElement('div');
+    actions.className = 'ytp-fullscreen-quick-actions';
+    actions.append(button);
+    button.addEventListener('click', hide);
+
+    if (path !== 'fallback') {
+      flexy.append(actions);
+      const iframe = h.document.createElement('iframe');
+      frame.append(iframe);
+      iframe.contentDocument = new FakeDocument();
+      const header = iframe.contentDocument.createElement('yt-live-chat-header-renderer');
+      const box = iframe.contentDocument.createElement('div');
+      box.id = 'close-button';
+      const close = new ForeignElement('button');
+      close.addEventListener('click', hide);
+      box.append(close);
+      header.append(box);
+      iframe.contentDocument.body.append(header);
+    }
+
+    const open = () => {
+      frame.removeAttribute('collapsed');
+      flexy.setAttribute('live-chat-present-and-expanded', '');
+      button.setAttribute('aria-label', 'Hide chat');
+      button.setAttribute('aria-pressed', 'true');
+    };
+
+    if (fullscreen) hide();
+    else open();
+    h.dispatch('ytd-player-updated');
+    await h.settle(2000);
+    assert(frame.hasAttribute('collapsed'), 'startup did not close chat on ' + path);
+
+    if (fullscreen) {
+      h.document.fullscreenElement = flexy;
+      h.dispatch('fullscreenchange');
+    }
+
+    h.dispatch('click', { target: path === 'fallback' ? toggle : button, isTrusted: true });
+    open();
+    await h.settle(1500);
+
+    for (const shiftKey of path === 'reentry' ? [true, true] : path === 'theater' ? [false] : []) {
+      h.dispatch('keydown', { shiftKey });
+      h.dispatch('keyup', { shiftKey });
+      await h.settle(1500);
+    }
+
+    assert(!frame.hasAttribute('collapsed'), 'a viewer-opened chat closed on ' + path);
+
+    if (fullscreen) h.document.fullscreenElement = null;
+    h.location.search = '?v=next';
+    h.location.href = 'https://www.youtube.com/watch?v=next';
+    h.dispatch('yt-navigate-finish');
+    await h.settle(1500);
+    assert(frame.hasAttribute('collapsed'), 'chat stayed protected on the next video after ' + path);
+  }
 }
 
 async function testNativeChatStartup() {
@@ -4082,6 +4174,44 @@ async function testDeferredTheater() {
 // Start in → Load videos in theater (r34). Auto-start keeps YouTube's wide
 // cookie at 1 so watch pages are built in theater, and the value it had before
 // comes back when the switch or auto-start is turned off.
+async function testManualTheaterCookie() {
+  for (const exit of ['Escape', 't', 'button']) {
+    const h = await createHarness({ autoZen: false, zenShortcut: 'shift-t', animations: false });
+    const { flexy } = appendPanelSurface(h);
+    flexy.removeAttribute('theater');
+    h.document.cookie = exit === 'Escape' ? 'wide=; max-age=0' : 'wide=0';
+    const size = h.document.createElement('button');
+    size.className = 'ytp-size-button';
+    size.addEventListener('click', () => {
+      if (flexy.hasAttribute('theater')) flexy.removeAttribute('theater');
+      else flexy.setAttribute('theater', '');
+      h.document.cookie = flexy.hasAttribute('theater') ? 'wide=1' : 'wide=0';
+    });
+    flexy.append(size);
+    h.dispatch('keydown', { shiftKey: true });
+    h.dispatch('keyup', { shiftKey: true });
+    await h.settle(1500);
+    assert(flexy.hasAttribute('theater') && hasClass(h, 'ytzt-watch-page'), 'manual Yūgen did not start');
+
+    if (exit === 'button') {
+      h.dispatch('click', { target: size, isTrusted: true });
+      size.click();
+    } else h.dispatch('keydown', { key: exit, code: exit === 't' ? 'KeyT' : 'Escape' });
+    await h.settle(1500);
+    assert(!hasClass(h, 'ytzt-watch-page') && flexy.hasAttribute('theater') === (exit === 't'), 'wrong view after ' + exit);
+    assert(!('theaterCookieOrigin' in h.storage.local.values), 'manual mode kept the cookie after ' + exit);
+    assert(h.document.cookie === ({ Escape: '', t: 'wide=1', button: 'wide=0' })[exit], 'wrong cookie on exit through ' + exit);
+
+    if (exit !== 't') {
+      assert(!h.dispatch('keydown').defaultPrevented, 'T was taken from YouTube');
+      size.click();
+    }
+
+    h.dispatch('yt-navigate-start');
+    assert(h.document.cookie === 'wide=1', 'navigation overwrote the viewer’s theater choice after ' + exit);
+  }
+}
+
 async function testTheaterCookie() {
   const seed = (cookie, local = {}) => Object.assign(harnessSeed, { cookie, local });
 
@@ -4402,6 +4532,7 @@ async function main() {
   await testScrollingModes();
   await testNativePlaylist();
   await testNativeChatStartup();
+  await testViewerChat();
   await testPanelsStayInYugen();
   await testPanelSwitches();
   await testLocalizedChat();
@@ -4428,6 +4559,7 @@ async function main() {
   await testModePaths();
   await testDeferredTheater();
   await testTheaterCookie();
+  await testManualTheaterCookie();
   await testEscapeSteps();
   await testModePicture();
   console.log(

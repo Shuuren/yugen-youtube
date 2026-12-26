@@ -202,7 +202,8 @@
   }
 
   function invite() {
-    if (!mayInvite() || !suggest('try')) return;
+    if (askedOn === video() || !mayInvite() || !suggest('try')) return;
+    askedOn = video();
     invited();
     decisions.asked('try');
   }

@@ -26,6 +26,7 @@ interface Window {
     value(key: string): boolean | string | string[];
     /** Not decided yet, and allowed to ask. */
     open(key: string): boolean;
+    agrees(key: string, face: OfferFace): boolean;
     /** Open, and not asked too often yet: three times each, three a day. */
     may(key: string, limits?: { daily?: boolean }): boolean;
     /** It was asked just now. */

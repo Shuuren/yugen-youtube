@@ -15,6 +15,9 @@
 - **Load videos in theater** is off until you say you want theater every time, and YouTube forgets it when you close the browser.
 - Live chat can stay closed in theater mode as well.
 - New Extra: **Hide recommendations**, the videos beside the one you watch. The queue and live chat stay where they are.
+- Videos start in theater or Yūgen mode even when YouTube is slow to show the player's controls. Before, some stayed in the default view.
+- A live chat you reopen stays open for that video, also when you leave Yūgen mode and come back.
+- With **Start automatically on every video** off, YouTube remembers the theater you choose after using Yūgen mode.
 - **Back to video** no longer disappears while YouTube shows its Premium card.
 - **Hide Mixes** no longer hides ordinary music videos that YouTube opens with a Mix beside them.
 - **Hide the end screen** also hides YouTube's own Hide button, which used to stay behind.

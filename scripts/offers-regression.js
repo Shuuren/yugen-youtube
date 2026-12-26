@@ -203,6 +203,17 @@ async function main() {
   other.emit({ decided: { newValue: ['hideEndScreen'] } });
   assert(!other.offers[0].root.isConnected && !other.native.classes.has('yugen-offer-stands-in'), 'another tab left a stale question');
 
+  for (const yes of [false, true]) {
+    const changed = await harness();
+    await changed.tap(changed.press);
+    const [answer] = changed.offers;
+    answer.words.press(yes ? 'this' : 'any');
+    await flush();
+    assert(answer.root.isConnected, 'the answer lost its Undo');
+    changed.emit({ hideEndScreen: { newValue: !yes } });
+    assert(!answer.root.isConnected, 'the answer contradicted the popup');
+  }
+
   // A temporary Hide lasts only until the row leaves, even if the write fails.
   for (const fails of [false, true]) {
     const page = await harness({ script: 'src/hide-buttons.js' });
@@ -308,6 +319,13 @@ async function main() {
   await flush();
   theater.words.gone();
   assert(theater.root.isConnected && theater.words.choices[0] === 'Try' && third.local.extrasOffersMemory.today === 3, 'Try after Yes counted as another question');
+
+  // A standalone Try and a Back question cannot both start on the same video.
+  const standalone = await harness({ script: 'src/moments.js', stored: { autoZen: false } });
+  standalone.offers[0].words.stop(false);
+  standalone.offers[0].words.gone();
+  standalone.context.yugenReturn('video', true);
+  assert(standalone.offers.length === 1, 'a second question followed a dismissed Try');
 
   // The ×: about this, or about anything. Either can be taken back, and neither changes the Extra.
   const crossed = await harness();

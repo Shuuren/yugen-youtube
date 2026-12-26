@@ -196,12 +196,6 @@
 
   // Changed in the popup or another tab, not by a press here: the button gives way.
   decisions.listen(() => {
-    for (const [key, entry] of shown) {
-      const { face } = entry.button;
-
-      const agrees = face === 'yes' ? decisions.value(key) === true : face === 'kept' || face === 'stopped' ? !decisions.open(key) && decisions.value(key) !== true : decisions.open(key);
-
-      if (!agrees) remove(key);
-    }
+    for (const [key, entry] of shown) if (!decisions.agrees(key, entry.button.face)) remove(key);
   });
 })();
