@@ -255,13 +255,15 @@ html.ytzt-returns:not(:fullscreen, :-webkit-full-screen-ancestor) .ytzt-inline-r
   cursor: pointer;
 
   &::before { width: 16px; height: 16px; }
-  & span { overflow: hidden; }
   &:focus-visible { outline: 2px solid #3ea6ff; outline-offset: 1px; }
 
   @media (hover: hover) and (pointer: fine) {
     &:hover { background: var(--yt-sys-color-baseline--button-chip-background-hover, #8884); }
   }
 }
+
+/* Without the page's class: with it, every span on YouTube is restyled when the class comes or goes. */
+.ytzt-inline-return span { overflow: hidden; }
 
 html.ytzt-returns:not(:fullscreen, :-webkit-full-screen-ancestor) :is(#subheader chip-bar-view-model, #channel-info, #info-container) > .ytzt-inline-return {
   margin-inline-start: auto;

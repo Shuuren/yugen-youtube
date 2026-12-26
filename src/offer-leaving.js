@@ -110,6 +110,7 @@ window.offerLeaves = function offerLeaves(root, gone, stays = () => false) {
   const end = start + STAY;
   // With its own round end: the button is still changing shape, and must not be clipped.
   clock.className = 'clock';
+  const box = root.getBoundingClientRect();
   clock.style.width = `${side.offsetLeft + side.offsetWidth}px`;
   clock.append(grey);
   root.append(clock);
@@ -242,7 +243,6 @@ window.offerLeaves = function offerLeaves(root, gone, stays = () => false) {
   if (root.querySelector(':focus-visible')) hold();
 
   // The pointer that just answered is still on it: nothing runs until it goes.
-  const box = root.getBoundingClientRect();
   const { x, y, at } = pressed;
 
   if (born - at < 1000 && x > box.left - NEAR && x < box.right + NEAR && y > box.top - NEAR && y < box.bottom + NEAR) hold();

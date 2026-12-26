@@ -489,6 +489,9 @@ window.createOfferButton = function createOfferButton(words) {
     parts.any.setAttribute('aria-label', next === 'which' || words.ask ? other : `${other} ${words.about}`);
     parts.side.setAttribute('aria-label', side || '');
 
+    // Answered: it leaves by itself, for good. Its clock is placed before anything moves, so that both share a layout.
+    if (words.gone && ['yes', 'kept', 'stopped'].includes(next)) stay = window.offerLeaves(root, words.gone, words.stays);
+
     if (was) morph(was);
     else if (appears && moves) root.animate({ opacity: [0, 1], transform: ['scale(.96)', 'none'], filter: ['blur(3px)', 'blur(0)'] }, { duration: 240, easing: 'ease-out' });
 
@@ -496,9 +499,6 @@ window.createOfferButton = function createOfferButton(words) {
     if (held && !(document.activeElement instanceof HTMLButtonElement && !document.activeElement.disabled && !document.activeElement.hidden)) {
       (chooses ? parts.this : parts.side).focus({ preventScroll: true });
     }
-
-    // Answered: it leaves by itself, for good.
-    if (words.gone && ['yes', 'kept', 'stopped'].includes(next)) stay = window.offerLeaves(root, words.gone, words.stays);
   }
 
   setFace(face);

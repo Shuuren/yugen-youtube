@@ -4485,9 +4485,12 @@ async function testModePicture() {
 
   const css = fs.readFileSync(path.join(__dirname, '..', 'src/mode-motion.css'), 'utf8');
   assert(!/object-fit:\s*cover/.test(css), 'the snapshot is still cropped to cover its box');
-  assert(/html\.ytzt-mode-moving :not\(\[data-ytzt-mode\]\) \{\s*view-transition-name: none !important;/.test(css),
+  const unnamed = css.match(/html\.ytzt-mode-moving :is\(([^)]+)\) \{\s*view-transition-name: none !important;/)?.[1].split(', ') || [];
+  assert(['#player-container', '#player-full-bleed-container', '#below', '#secondary'].every((part) => unnamed.includes(part)),
     "YouTube's own named parts still join the mode change");
-  assert(/html\.ytzt-mode-moving #movie_player > :not\(\.html5-video-container\) \{\s*opacity: 0 !important;\s*transition: none !important;/.test(css),
+  // A rule under the page's class that ends in :not() makes the browser restyle all of YouTube, twice in each change.
+  assert(!/html\.ytzt-mode-moving [^{,]*(?:^|[\s>]):not\([^{]*\{/m.test(css), 'a mode change restyles every element of the page again');
+  assert(/#movie_player\[data-ytzt-mode="player"\] > :not\(\.html5-video-container\) \{\s*opacity: 0 !important;\s*transition: none !important;/.test(css),
     "the player's controls must disappear for every mode change, loaded video or not, without fading out");
   assert(/html\.ytzt-mode-moving:not\(\.ytzt-mode-picture\)::view-transition-new\(ytzt-player\) \{\s*height: 100%;/.test(css),
     'an unloaded player still overflows its moving box');

@@ -20,8 +20,10 @@
 /* YouTube names its own parts permanently (#player-container
    "player-resize", #below "metadata", #secondary "secondary-column").
    Inside our change they became extra groups: the sidebar slid over the
-   video and the player's black box morphed around it. Only our parts move. */
-html.ytzt-mode-moving :not([data-ytzt-mode]) {
+   video and the player's black box morphed around it. Only our parts move.
+   Its parts by name, and not every element but ours: that restyled the whole
+   page twice in each change. */
+html.ytzt-mode-moving :is(#player-container, #player-full-bleed-container, #below, #secondary, #plj-playlist, #chips-wrapper, .ytAccordionViewModelHost) {
   view-transition-name: none !important;
 }
 
@@ -83,8 +85,9 @@ html.ytzt-mode-moving :not([data-ytzt-mode]) {
      picture to fit, and the snapshot morphs as one image sized by width, so
      the controls fell below the window (r37). Only the picture travels in
      every change. Skip YouTube's fade out so the first frame is clear; its
-     normal fade returns when the change ends. */
-  html.ytzt-mode-moving #movie_player > :not(.html5-video-container) {
+     normal fade returns when the change ends. The mark on the player says it,
+     not the page: only the player is looked through again. */
+  #movie_player[data-ytzt-mode="player"] > :not(.html5-video-container) {
     opacity: 0 !important;
     transition: none !important;
   }
