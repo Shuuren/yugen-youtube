@@ -76,6 +76,7 @@
 .x-product span { display: block; aspect-ratio: 1; margin-bottom: 8px; border-radius: 8px; background: center / cover; }
 .x-product small:nth-of-type(1) { color: #f1f1f1; }
 .x-add { display: flex; align-items: center; gap: 16px; margin-bottom: 28px; color: #aaa; }
+.x-add .yt-av { width: 40px; height: 40px; }
 .x-add span { flex: 1; padding-bottom: 4px; border-bottom: 1px solid #3f3f3f; }
 .x-secondary .x-chips { height: 32px; margin-bottom: 12px; }
 .x-mix .yt-thumb { margin-top: 6px; box-shadow: 0 -3px 0 -1px #606060, 0 -6px 0 -2px #3a3a3a; }
