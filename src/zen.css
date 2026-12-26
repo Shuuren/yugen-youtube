@@ -7,13 +7,6 @@ html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page body {
   scrollbar-width: none !important;
 }
 
-html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page::-webkit-scrollbar,
-html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page body::-webkit-scrollbar {
-  display: none !important;
-  width: 0 !important;
-  height: 0 !important;
-}
-
 html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page.ytzt-hide-header #masthead-skeleton,
 html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page.ytzt-hide-header:not(.ytzt-reveal-header, .ytzt-reading-header) #guide,
 html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page.ytzt-hide-header:not(.ytzt-reveal-header, .ytzt-reading-header) tp-yt-app-drawer,
