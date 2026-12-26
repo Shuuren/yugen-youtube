@@ -95,11 +95,28 @@
   .choice:disabled > .behind { display: none; }
   &:is([data-face="which"], [data-face="choose"]) { padding-right: var(--in); }
 
-  /* As round as an answer is tall, and as far from the edge. All of its end of the button presses it. */
-  .close { justify-content: center; width: calc(var(--tall) - 2 * var(--in)); margin-left: 2px; color: #606060; transition: color 150ms; }
+  /* As round as an answer is tall, and as far from the edge. All of its end of the button presses it.
+     The × turns into the way back where it stands: as it turns upright one line becomes the arrow's shaft,
+     and the halves of the other slide to its end and fold into the point. */
+  .close { --turn: 440ms linear(0, 0.063, 0.199, 0.356, 0.504, 0.632, 0.736, 0.816, 0.876, 0.919, 0.949, 0.969, 0.983, 0.991, 0.996, 0.999, 1.001, 1.001, 1.002, 1.001, 1.001, 1.001, 1); justify-content: center; width: calc(var(--tall) - 2 * var(--in)); margin-left: 2px; color: #606060; transition: color 150ms; }
   .close::before { content: ""; position: absolute; inset: var(--in) 0; border-radius: 50%; transition: background-color 150ms; }
   .close::after { content: ""; position: absolute; inset: 0 calc(-1 * var(--in)) 0 -1px; }
-  .close > svg { position: relative; width: var(--cross); height: var(--cross); fill: none; stroke: currentColor; stroke-width: 1.05; stroke-linecap: round; stroke-linejoin: round; }
+  .close > svg { position: relative; width: var(--cross); height: var(--cross); fill: none; stroke: currentColor; stroke-width: 1.05; stroke-linecap: round; stroke-linejoin: round; rotate: 135deg; transition: rotate var(--turn); }
+  .close path { transition: d var(--turn); }
+  .close path:nth-child(1) { d: path("M1.8 6L10.2 6"); }
+  .close path:nth-child(2) { d: path("M6 6L6 1.8"); }
+  .close path:nth-child(3) { d: path("M6 6L6 10.2"); }
+  .close.yugen-way-back > svg { rotate: 0deg; }
+  .close.yugen-way-back path:nth-child(1) { d: path("M2.4 6L9.8 6"); }
+  .close.yugen-way-back path:nth-child(2) { d: path("M2.4 6L5.6 2.8"); }
+  .close.yugen-way-back path:nth-child(3) { d: path("M2.4 6L5.6 9.2"); }
+
+  /* Copies of what is going, placed from the right edge. */
+  .ghosts { position: absolute; top: 0; right: 0; width: 0; height: 100%; clip-path: inset(0 4px 0 -100vw); pointer-events: none; }
+  .ghosts > * { position: absolute; top: 0; }
+  .ghosts > .behind { inset: var(--in) auto; }
+  .ghosts > .close { margin: 0; }
+  .ghosts > .divider { width: 1px; height: 100%; background: #0002; }
 
   /* Kept away until the pointer or the keyboard is on the button. The answers never move: the button ends after them, in
      line with what is around it, and grows past that. A finger has no hover, so there the × is always out. */
@@ -112,33 +129,7 @@
       > .shell { clip-path: inset(0 var(--away) 0 0 round 0 calc(var(--tall) / 2) calc(var(--tall) / 2) 0); }
       > .close { opacity: 0; transform: translateX(-6px); }
     }
-  }
-
-  /* The × turns into the way back where it stands. It is a cross on its corner: as it turns upright one line becomes the
-     arrow's shaft, and the halves of the other slide to its end and fold into the point. */
-  .close { --turn: 440ms linear(0, 0.063, 0.199, 0.356, 0.504, 0.632, 0.736, 0.816, 0.876, 0.919, 0.949, 0.969, 0.983, 0.991, 0.996, 0.999, 1.001, 1.001, 1.002, 1.001, 1.001, 1.001, 1); }
-  .close > svg { rotate: 135deg; transition: rotate var(--turn); }
-  .close path { transition: d var(--turn); }
-  .close path:nth-child(1) { d: path("M1.8 6L10.2 6"); }
-  .close path:nth-child(2) { d: path("M6 6L6 1.8"); }
-  .close path:nth-child(3) { d: path("M6 6L6 10.2"); }
-  .close.yugen-way-back > svg { rotate: 0deg; }
-  .close.yugen-way-back path:nth-child(1) { d: path("M2.4 6L9.8 6"); }
-  .close.yugen-way-back path:nth-child(2) { d: path("M2.4 6L5.6 2.8"); }
-  .close.yugen-way-back path:nth-child(3) { d: path("M2.4 6L5.6 9.2"); }
-
-
-
-  /* Copies of what is going, placed from the right edge. */
-  .ghosts { position: absolute; top: 0; right: 0; width: 0; height: 100%; clip-path: inset(0 4px 0 -100vw); pointer-events: none; }
-  .ghosts > * { position: absolute; top: 0; }
-  .ghosts > .behind { inset: var(--in) auto; }
-  .ghosts > .close { margin: 0; }
-  .ghosts > .divider { width: 1px; height: 100%; background: #0002; }
-
-  @media (hover: hover) {
-    .side:hover .quiet { color: #0f0f0f; }
-    .close:hover { color: #0f0f0f; }
+    .side:hover .quiet, .close:hover { color: #0f0f0f; }
     .close:hover::before { background: #00000014; }
     .choice:enabled:hover > .behind { background: #00000024; }
   }
@@ -153,14 +144,10 @@
 .yugen-offer-row { position: relative; z-index: 1; height: 0; }
 .yugen-offer-row > .yugen-offer { right: 0; }
 
-/* On YouTube's white page a white button has no edge. The player is always dark behind it. */
-html:not([dark]) .yugen-offer-row > .yugen-offer { --fill: #f2f2f2; }
-
 /* A Mix: over the grid, at the corner of its place. */
 .yugen-offer-spot { position: absolute; z-index: 1; width: 0; height: 0; }
 .yugen-offer-spot > .yugen-offer { top: 0; right: 0; }
 ytd-rich-grid-renderer:has(> .yugen-offer-spot) { position: relative; }
-html:not([dark]) .yugen-offer-spot > .yugen-offer { --fill: #f2f2f2; }
 
 /* On the video it comes and goes with the controls, as everything YouTube puts there, but not from under the pointer. After the end there is nothing to cover. */
 .yugen-offer.with-controls { transition: opacity 200ms ease; }
@@ -198,5 +185,5 @@ html.ytzt-hide-header:not(.ytzt-header-motion-off) .yugen-moment { transition: o
 .yugen-hide-row:is(.near, .gone, :has(:focus-visible), :has(> :is([data-face="yes"], [data-face="kept"], [data-face="stopped"]))) > .yugen-offer { opacity: 1; pointer-events: auto; }
 .yugen-part-hidden { display: none !important; }
 
-/* On the white page, as above. The description has a grey box of its own, where white shows. */
-html:not([dark]) .yugen-hide-row:not([data-part="description"]) > .yugen-offer, html:not([dark]) .yugen-hide-row.gone > .yugen-offer { --fill: #f2f2f2; }
+/* On YouTube's white page a white button has no edge (the player is dark, and description has its own grey box). */
+html:not([dark]) :is(.yugen-offer-row, .yugen-offer-spot, .yugen-hide-row:not([data-part="description"]), .yugen-hide-row.gone) > .yugen-offer { --fill: #f2f2f2; }
