@@ -312,23 +312,19 @@ function normalizeSettings(values) {
   next.playlistLocation = ['page', 'card', 'hidden'].includes(next.playlistLocation) ? next.playlistLocation : null;
   next.startupMode = next.startupMode === 'zen' ? 'zen' : 'theater';
   next.zenShortcut = next.zenShortcut === 't' ? 't' : 'shift-t';
-  next.autoZen = next.autoZen === true;
-  next.theaterOnLoad = next.theaterOnLoad === true;
-  next.animations = next.animations !== false;
-  next.animatePanels = next.animatePanels !== false;
-  next.animateTopBar = next.animateTopBar !== false;
-  next.animateReturns = next.animateReturns !== false;
-  next.animateModes = next.animateModes !== false;
   next.timeReturn = next.timeReturn === 'inline' || next.timeReturn === 'both' ? next.timeReturn : 'video';
-  next.timeReturnEnabled = next.timeReturnEnabled !== false;
-  next.videoReturnEnabled = next.videoReturnEnabled !== false;
-  next.hideLiveChat = next.hideLiveChat === true;
-  next.closeChatInTheater = next.closeChatInTheater === true;
-  next.hideHeader = next.hideHeader === true;
-  next.hideRecommendations = next.hideRecommendations === true;
-  next.revealHeaderOnHover = next.revealHeaderOnHover === true;
-  next.revealPlaylistOnHover = next.revealPlaylistOnHover === true;
   next.drawerImplementation = next.drawerImplementation === 'native' ? 'native' : 'custom';
+
+  /** @type {PopupValues} */
+  const booleans = next;
+
+  for (const key of ['autoZen', 'theaterOnLoad', 'hideLiveChat', 'closeChatInTheater', 'hideHeader', 'hideRecommendations', 'revealHeaderOnHover', 'revealPlaylistOnHover']) {
+    booleans[key] = booleans[key] === true;
+  }
+
+  for (const key of ['animations', 'animatePanels', 'animateTopBar', 'animateReturns', 'animateModes', 'timeReturnEnabled', 'videoReturnEnabled']) {
+    booleans[key] = booleans[key] !== false;
+  }
 
   return next;
 }
