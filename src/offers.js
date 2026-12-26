@@ -85,7 +85,7 @@
           native?.querySelector('button')?.click();
           button.setFace('youtube');
           // YouTube's own button takes its place back once ours looks like it.
-          window.setTimeout(() => { if (open?.button === button && button.face === 'youtube') close(); }, decisions.still() ? 0 : 720);
+          window.setTimeout(() => { if (open?.button === button && button.face === 'youtube') close(); }, decisions.still() ? 0 : 460);
         } else if (part === 'this') {
           autoplayWasOn = key === 'disableAutoplay' && autoplayToggle()?.getAttribute('aria-checked') === 'true';
           undo = decisions.settle(key, { [key]: true });

@@ -6,7 +6,7 @@
 // How long it stays, and how long the button takes to change first (offer-text.js).
 const STAY = 5000;
 
-const CHANGE = 700;
+const CHANGE = 440;
 
 // Left again, it stays at least this long. The grey never fills up for it, it only runs out more slowly.
 const LEAST = 3000;

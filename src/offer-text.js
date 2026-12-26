@@ -7,14 +7,15 @@
 // for it, and goes before something covers it.
 
 (() => {
-// A spring, stiffness 150 and damping 20, as time and as CSS.
-const OFFER_TIME = 700;
+// One spring for the whole button, the turning × in offers.css too: stiffness 400, damping 36, as time and as CSS.
+// Nine tenths of the way after 175 ms, so that everything is said and still within 300.
+const OFFER_TIME = 440;
 
 /** @param {number} ms How far along the spring is, 0 to about 1. */
 function springAt(ms) {
   const time = ms / 1000;
 
-  return 1 - Math.exp(-10 * time) * (Math.cos(7.071 * time) + 1.4142 * Math.sin(7.071 * time));
+  return 1 - Math.exp(-18 * time) * (Math.cos(8.718 * time) + 2.0647 * Math.sin(8.718 * time));
 }
 
 const OFFER_SPRING = {

@@ -66,7 +66,7 @@ window.createOfferButton = function createOfferButton(words) {
     element.addEventListener('click', (event) => {
       // A second press while the button changes under the pointer is a double
       // press, not an answer. Judged by when it happened: a busy page is late.
-      if (event.timeStamp - changed < 450) return;
+      if (event.timeStamp - changed < 300) return;
       press();
     });
 
@@ -213,7 +213,7 @@ window.createOfferButton = function createOfferButton(words) {
 
   /** @param {Element} element @param {number} delay @param {boolean} soft */
   function arrive(element, delay, soft) {
-    element.animate(soft ? { opacity: [0, 1], filter: ['blur(2px)', 'blur(0)'] } : { opacity: [0, 1] }, { duration: 200, delay, easing: 'ease-out', fill: 'backwards' });
+    element.animate(soft ? { opacity: [0, 1], filter: ['blur(2px)', 'blur(0)'] } : { opacity: [0, 1] }, { duration: 130, delay, easing: 'ease-out', fill: 'backwards' });
   }
 
   /**
@@ -224,7 +224,7 @@ window.createOfferButton = function createOfferButton(words) {
     element.style.right = `${-place.right}px`;
     ghosts.append(element);
     travel(element, 0, shift);
-    const gone = element.animate({ opacity: [1, 0] }, { duration: 100, easing: 'cubic-bezier(.23, 1, .32, 1)', fill: 'forwards' });
+    const gone = element.animate({ opacity: [1, 0] }, { duration: 80, easing: 'cubic-bezier(.23, 1, .32, 1)', fill: 'forwards' });
     const remove = () => element.remove();
     gone.finished.then(remove, remove);
   }
@@ -370,15 +370,15 @@ window.createOfferButton = function createOfferButton(words) {
         // Inside a shape that is still growing, its own edges are what a word waits for.
         const sides = grows ? { before: { left: -Infinity, right: place.left + 4, shift: before.frame.left - place.left }, after: { left: place.right - 4, right: Infinity, shift } } : around(key, spot);
         // Where old letters go from the same line, new ones wait until they are gone.
-        const wait = !length ? 70 : before && before.sentence.length > length ? 95 : 20;
-        arrive(element, Math.max(wait, roomAt(spot, sides.before, sides.after) - (soft ? 45 : 30)), soft);
+        const wait = !length ? 40 : before && before.sentence.length > length ? 55 : 10;
+        arrive(element, Math.max(wait, roomAt(spot, sides.before, sides.after) - (soft ? 40 : 25)), soft);
       }
 
       // The shape behind a choice, and the line beside Show, come in with their words.
       if (frame && !before) {
         const behind = frame.querySelector('.behind');
 
-        if (behind) arrive(behind, Math.max(70, roomAt({ ...place, shift }, near.before, near.after) - 50), false);
+        if (behind) arrive(behind, Math.max(40, roomAt({ ...place, shift }, near.before, near.after) - 50), false);
       }
     }
 
@@ -386,7 +386,7 @@ window.createOfferButton = function createOfferButton(words) {
       const near = around('close', closeNow);
       travel(parts.close, was.close ? was.close.left - closeNow.left : near.shift);
 
-      if (!was.close) arrive(parts.close, Math.max(70, roomAt({ left: closeNow.left + 6, right: closeNow.right - 6, shift: near.shift }, near.before, { ...near.after, left: 0 }) - 50), false);
+      if (!was.close) arrive(parts.close, Math.max(40, roomAt({ left: closeNow.left + 6, right: closeNow.right - 6, shift: near.shift }, near.before, { ...near.after, left: 0 }) - 50), false);
     }
 
     // What goes keeps to the nearest thing that stays, by where they stood.

@@ -118,7 +118,7 @@
 
   /* The × turns into the way back where it stands. It is a cross on its corner: as it turns upright one line becomes the
      arrow's shaft, and the halves of the other slide to its end and fold into the point. */
-  .close { --turn: 500ms linear(0, 0.072, 0.218, 0.376, 0.521, 0.641, 0.736, 0.809, 0.863, 0.903, 0.932, 0.952, 0.967, 0.977, 0.984, 0.989, 0.993, 0.995, 0.997, 0.998, 1); }
+  .close { --turn: 440ms linear(0, 0.063, 0.199, 0.356, 0.504, 0.632, 0.736, 0.816, 0.876, 0.919, 0.949, 0.969, 0.983, 0.991, 0.996, 0.999, 1.001, 1.001, 1.002, 1.001, 1.001, 1.001, 1); }
   .close > svg { rotate: 135deg; transition: rotate var(--turn); }
   .close path { transition: d var(--turn); }
   .close path:nth-child(1) { d: path("M1.8 6L10.2 6"); }
