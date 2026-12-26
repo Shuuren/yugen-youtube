@@ -182,7 +182,10 @@ html:not([dark]) .yugen-offer-spot > .yugen-offer { --fill: #f2f2f2; }
 
 /* Yūgen's own questions (moments.js), under the top bar once it came out. */
 .yugen-moment { top: 14px; }
-html.ytzt-hide-header .yugen-moment.lowered { top: 70px; }
+html.ytzt-hide-header .yugen-moment.lowered { translate: 0 56px; }
+/* It goes down with the bar, in the bar's own time (header-motion.js). */
+html.ytzt-hide-header:not(.ytzt-header-motion-off) .yugen-moment { transition: opacity 200ms ease, translate 250ms cubic-bezier(.42, 0, .58, 1); }
+@media (prefers-reduced-motion: reduce) { html.ytzt-hide-header .yugen-moment { transition: none !important; } }
 
 /* The invitation to try Yūgen mode: all of it is the button. */
 .yugen-try { cursor: pointer; }

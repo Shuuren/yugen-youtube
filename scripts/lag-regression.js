@@ -2067,6 +2067,23 @@ async function testHeaderIntent() {
   harness.clock.advance(250);
   assert(!revealed(), 'the bar opened below the strip in a corner');
 
+  // Yūgen's own button reaches into the strip. The bar would push it away and take the press.
+  const offer = harness.document.createElement('div');
+  const undo = harness.document.createElement('button');
+  offer.className = 'yugen-offer yugen-moment';
+  offer.append(undo);
+  flexy.append(offer);
+
+  for (const [y, target] of [[8, offer], [15, undo]]) {
+    move(1250, 5);
+    harness.clock.advance(60);
+    move(1250, y, target);
+    harness.clock.advance(250);
+    assert(!revealed(), 'the bar took the button from under the pointer at ' + y);
+  }
+
+  offer.remove();
+
   for (const [x, y, target, buttons] of [[640, 100], [480, 56], [383, 20], [897, 20], [640, 25, title], [640, 25, icon], [240, 25, title], [1250, 25, icon], [640, 3, null, 1], [40, 3, null, 1]]) {
     move(x, y, target, buttons);
     harness.clock.advance(160);

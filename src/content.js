@@ -1531,7 +1531,8 @@ function updateHeaderHover(event, target) {
 
   if (event.buttons && onGuide) return;
 
-  if (!settings.revealHeaderOnHover || event.buttons || y < 0 || y >= HEADER_APPROACH) {
+  // Yūgen's own button stands at the edge too. The bar would take it from under the pointer.
+  if (!settings.revealHeaderOnHover || event.buttons || y < 0 || y >= HEADER_APPROACH || target?.closest('.yugen-offer')) {
     if (headerBounds || headerGuide || headerHover.timer || headerHover.idle) cancelHeaderHover();
 
     return;
