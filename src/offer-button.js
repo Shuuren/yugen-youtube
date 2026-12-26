@@ -58,17 +58,21 @@ window.createOfferButton = function createOfferButton(words) {
 
   let shows = false;
 
-  /** @param {string} name @param {() => void} press */
+  /** @param {string} name @param {() => void} [press] */
   function button(name, press) {
     const element = document.createElement('button');
     element.type = 'button';
     element.className = name;
-    element.addEventListener('click', (event) => {
-      // A second press while the button changes under the pointer is a double
-      // press, not an answer. Judged by when it happened: a busy page is late.
-      if (event.timeStamp - changed < 300) return;
-      press();
-    });
+    element.disabled = !press;
+
+    if (press) {
+      element.addEventListener('click', (event) => {
+        // A second press while the button changes under the pointer is a double
+        // press, not an answer. Judged by when it happened: a busy page is late.
+        if (event.timeStamp - changed < 300) return;
+        press();
+      });
+    }
 
     return element;
   }
@@ -88,7 +92,9 @@ window.createOfferButton = function createOfferButton(words) {
   eye.removeAttribute('style');
 
   // YouTube's eye on YouTube's own button, our icon on everything that is ours.
-  const mark = button('mark', () => words.press('words'));
+  const mark = button('mark');
+  mark.tabIndex = -1;
+  mark.setAttribute('aria-hidden', 'true');
   eye.classList.add('eye');
   mark.append(eye, document.createElement('i'));
 
@@ -122,7 +128,7 @@ window.createOfferButton = function createOfferButton(words) {
         words.press(face === 'choose' ? 'show' : 'undo');
       }
     }),
-    main: button('main', () => words.press('words')),
+    main: button('main'),
     this: button('choice', () => choose('this')),
     any: button('choice', () => choose('any')),
     close: button('close', () => setFace(face === 'which' ? 'choose' : 'which', { native: shows }))
@@ -304,6 +310,7 @@ window.createOfferButton = function createOfferButton(words) {
 
     const settled = lines.map((line) => ({
       ...line,
+      grows: Boolean(line.frame?.matches('.choice:enabled') && line.before?.backed),
       place: at(line.frame || line.pieces[0].parentElement || root, edge),
       middle: at(line.pieces[1], edge),
       units: [line.pieces[0], line.pieces[2]].flatMap((part) => Array.from(part.children, (element) => ({ element, ...at(element, edge) })))
@@ -318,11 +325,8 @@ window.createOfferButton = function createOfferButton(words) {
     }
 
     // An answer that becomes another one keeps its place in the row, and its shape grows or shrinks into the new one.
-    /** @param {typeof settled[number]} line */
-    const resized = (line) => Boolean(line.frame?.matches('.choice:enabled') && line.before?.backed);
-
     for (const line of settled) {
-      if (resized(line) && line.before) kept.push({ key: line.key, ...line.place, shift: line.before.frame.right - line.place.right, leading: line.before.frame.left - line.place.left });
+      if (line.grows && line.before) kept.push({ key: line.key, ...line.place, shift: line.before.frame.right - line.place.right, leading: line.before.frame.left - line.place.left });
     }
 
     // The × stays too: an answer that comes in beside it waits until it is clear of it.
@@ -352,12 +356,11 @@ window.createOfferButton = function createOfferButton(words) {
     // Out of the way for the ×, and back in line without it.
     if (Math.abs(was.edge - edge) > 0.5) travel(root, was.edge - edge);
 
-    for (const { key, before, length, pieces, frame, place, units } of settled) {
+    for (const { key, before, length, pieces, frame, grows, place, units } of settled) {
       const near = around(key, place);
       const shift = !length && frame && before ? before.frame.right - place.right : near.shift;
-      const grows = frame && before && frame.matches('.choice:enabled') && before.backed;
 
-      if (grows) growFrom(frame, before.frame.right - before.frame.left, place.right - place.left);
+      if (grows && frame && before) growFrom(frame, before.frame.right - before.frame.left, place.right - place.left);
 
       if (frame) travel(frame, shift);
       else for (const part of pieces) if (part.childElementCount) travel(part, shift);
@@ -441,8 +444,6 @@ window.createOfferButton = function createOfferButton(words) {
     const chooses = next === 'choose' || next === 'which';
 
     if (next === 'choose') shows = native;
-    // On end screens YouTube's own Hide is pressed. A button of ours is pressed here.
-    const presses = Boolean(words.own) && next === 'youtube';
     face = next;
     changed = performance.now();
 
@@ -476,15 +477,11 @@ window.createOfferButton = function createOfferButton(words) {
     parts.close.setAttribute('aria-label', next === 'which' ? 'Back' : 'Don’t ask again');
     parts.close.classList.toggle('yugen-way-back', next === 'which');
     root.classList.toggle('wordless', !sentence);
-    parts.main.disabled = !presses;
-    mark.disabled = !presses;
-    mark.tabIndex = -1;
-    mark.setAttribute('aria-hidden', 'true');
     const said = stopped ? `${sentence} ${all ? 'anything' : words.about}` : plain(sentence);
     root.setAttribute('aria-label', `Yūgen: ${said || words.about}`);
 
     if (said && next !== 'youtube') announce(said);
-    parts.main.setAttribute('aria-label', presses ? plain(words.own || '') : said);
+    parts.main.setAttribute('aria-label', said);
     parts.this.setAttribute('aria-label', next === 'which' || (words.ask && other) ? one : `${one} ${words.about}`);
     parts.any.setAttribute('aria-label', next === 'which' || words.ask ? other : `${other} ${words.about}`);
     parts.side.setAttribute('aria-label', side || '');

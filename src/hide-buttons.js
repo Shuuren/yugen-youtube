@@ -3,10 +3,9 @@
 // part itself, until the part has its answer (decisions.js). YouTube's own
 // Hide is for once, so offers.js asks about always. This one is for good.
 (() => {
-  const catalog = globalThis.YUGEN_EXTRAS;
   const decisions = window.yugenDecisions;
 
-  if (!catalog || !decisions) return;
+  if (!decisions) return;
 
   // head: where the pointer brings the button out. beside: YouTube's own
   // button there, which ours stands next to. above: in the space over the

@@ -1,4 +1,4 @@
-type OfferPart = 'words' | 'show' | 'undo' | 'this' | 'any';
+type OfferPart = 'show' | 'undo' | 'this' | 'any';
 
 /** YouTube's own button, nothing yet, the decision, what was said after each answer, and the × with what it stopped. */
 type OfferFace = 'youtube' | 'none' | 'choose' | 'yes' | 'kept' | 'which' | 'stopped';
