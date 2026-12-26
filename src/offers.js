@@ -323,4 +323,10 @@
   }, true);
 
   document.addEventListener('yt-navigate-start', close);
+  decisions.listen(() => {
+    if (!open) return;
+    const answered = ['yes', 'kept', 'stopped'].includes(open.button.face);
+
+    if (answered === decisions.open(open.key)) close();
+  });
 })();

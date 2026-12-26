@@ -22,6 +22,7 @@
  * @property {'custom'|'native'} drawerImplementation Older saves only. Seeds playlistLocation.
  * @property {boolean} shortcutEnabled
  * @property {boolean} extrasOffers
+ * @property {string[]} decided
  */
 
 // Each Extra is one more switch, off by default (src/extras-catalog.js).
@@ -52,6 +53,7 @@ const DEFAULT_SETTINGS = {
   drawerImplementation: 'custom',
   shortcutEnabled: true,
   extrasOffers: true,
+  decided: [],
   ...EXTRA_DEFAULTS
 };
 
@@ -95,6 +97,11 @@ async function init() {
   }
 
   currentSettings = loadedSettings;
+  chrome.storage.onChanged?.addListener((changes, area) => {
+    if (area !== 'sync' || !changes.decided) return;
+    const { newValue } = changes.decided;
+    currentSettings.decided = Array.isArray(newValue) ? window.yugenOffers.answers(newValue) : [];
+  });
   hydrateControls(loadedSettings);
   bindControlEvents();
   setControlsEnabled(true);
@@ -126,6 +133,7 @@ function normalizeSettings(values) {
   next.playlistLocation = ['page', 'card', 'hidden'].includes(next.playlistLocation) ? next.playlistLocation : null;
   next.startupMode = next.startupMode === 'zen' ? 'zen' : 'theater';
   next.zenShortcut = next.zenShortcut === 't' ? 't' : 'shift-t';
+  next.decided = window.yugenOffers?.answers(next.decided) || [];
   next.autoZen = next.autoZen === true;
   next.theaterOnLoad = next.theaterOnLoad === true;
   next.animations = next.animations !== false;
@@ -145,7 +153,7 @@ function normalizeSettings(values) {
   next.drawerImplementation = next.drawerImplementation === 'native' ? 'native' : 'custom';
   next.shortcutEnabled = next.shortcutEnabled === true;
 
-  /** @type {Record<string, boolean|string|null>} */
+  /** @type {PopupValues} */
   const extras = next;
 
   for (const key of Object.keys(EXTRA_DEFAULTS)) extras[key] = extras[key] === true;
@@ -157,7 +165,7 @@ function normalizeSettings(values) {
 
 /** @param {PopupSettings} settings */
 function hydrateControls(settings) {
-  /** @type {Record<string, boolean|number|string>} */
+  /** @type {PopupValues} */
   const settingValues = settings;
 
   for (const choice of choices) {
@@ -275,7 +283,7 @@ function setStatus(message, isError = false) {
 // Advanced → Import, Reset and Undo replace several settings in one write.
 window.getPopupSettings = () => ({ ...currentSettings });
 
-/** @param {Record<string, boolean|string>} values */
+/** @param {TransferSettings} values */
 window.replaceSettings = async (values) => {
   await chrome.storage.sync.set(values);
   currentSettings = normalizeSettings({ ...currentSettings, ...values });

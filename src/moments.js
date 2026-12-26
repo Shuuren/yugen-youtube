@@ -120,7 +120,7 @@
     return { ask: line, done, about, choices: ['Yes', 'No'], kept: name === 'startInYugen' && decisions.value('zenShortcut') === 't' ? `${T} brings it back` : kept };
   }
 
-  const mayInvite = () => decisions.may('startInYugen', { daily: false }) && hints < HINT_LIMIT && !isYugen() && location.pathname === '/watch';
+  const mayInvite = (follows = false) => decisions.may('startInYugen', { daily: !follows }) && hints < HINT_LIMIT && !isYugen() && location.pathname === '/watch';
 
   /** One button on the video. After a yes it can turn into the next suggestion. @param {string} first */
   function suggest(first) {
@@ -131,7 +131,7 @@
     function next() {
       if (button.face !== 'yes') return '';
 
-      if (now === 'startInTheater' && mayInvite()) return 'try';
+      if (now === 'startInTheater' && mayInvite(true)) return 'try';
 
       return now === 'startInYugen' && isYugen() && decisions.value('zenShortcut') !== 't' && decisions.may('useT', { daily: false }) ? 'useT' : '';
     }
@@ -202,7 +202,9 @@
   }
 
   function invite() {
-    if (mayInvite() && suggest('try')) invited();
+    if (!mayInvite() || !suggest('try')) return;
+    invited();
+    decisions.asked('try');
   }
 
   /** What a video that just opened has to say, if anything. @param {number} [tries] @param {number} [wait] */
@@ -339,6 +341,6 @@
     if (!keys.length) opened();
 
     // Answered in the popup or another tab, or everything was switched off.
-    if (open && !answered() && !decisions.open(open.key === 'try' ? 'startInYugen' : open.key)) close();
+    if (open && answered() === decisions.open(open.key === 'try' ? 'startInYugen' : open.key)) close();
   });
 })();

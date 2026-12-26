@@ -32,7 +32,7 @@
     ...Object.fromEntries(EXTRA_KEYS.map((key) => [key, [true, false]]))
   };
 
-  /** @type {Record<string, boolean|string>} */
+  /** @type {TransferSettings} */
   const DEFAULTS = {
     autoZen: true,
     startupMode: 'theater',
@@ -57,24 +57,26 @@
     ...Object.fromEntries(EXTRA_KEYS.map((key) => [key, false]))
   };
 
-  /** @param {string} key @param {boolean|number|string|null|undefined} value @returns {value is boolean|string} */
+  /** @param {string} key @param {boolean|number|string|string[]|null|undefined} value @returns {value is boolean|string} */
   function allowed(key, value) {
     return Object.hasOwn(CHOICES, key) && CHOICES[key].some((choice) => choice === value);
   }
 
-  /** @param {Record<string, boolean|number|string|null>} current @returns {Record<string, boolean|string>} */
+  /** @param {PopupValues} current @returns {TransferSettings} */
   function pick(current) {
-    return Object.fromEntries(Object.keys(CHOICES).map((key) => [key, allowed(key, current[key]) ? current[key] : DEFAULTS[key]]));
+    const settings = Object.fromEntries(Object.keys(CHOICES).map((key) => [key, allowed(key, current[key]) ? current[key] : DEFAULTS[key]]));
+
+    return { ...settings, decided: window.yugenOffers.answers(current.decided) };
   }
 
-  /** @param {Record<string, boolean|number|string|null>} current */
+  /** @param {PopupValues} current */
   function exportSettings(current) {
     return JSON.stringify({ format: FORMAT, version: VERSION, settings: pick(current) }, null, 2);
   }
 
-  /** @param {string} text @returns {Record<string, boolean|string>} */
+  /** @param {string} text @returns {TransferSettings} */
   function importSettings(text) {
-    /** @type {{format?: string, version?: number, settings?: Record<string, boolean|string>}|null} */
+    /** @type {{format?: string, version?: number, settings?: TransferSettings}|null} */
     const file = JSON.parse(text);
     const settings = file?.settings;
 
@@ -83,6 +85,11 @@
     }
 
     for (const [key, value] of Object.entries(settings)) {
+      if (key === 'decided' && Array.isArray(value)) {
+        settings.decided = window.yugenOffers.answers(value);
+        continue;
+      }
+
       if (!allowed(key, value)) {
         throw new Error('This file contains unsupported settings.');
       }
@@ -91,13 +98,16 @@
     return { ...DEFAULTS, ...settings };
   }
 
-  /** @param {Record<string, boolean|number|string|null>} a @param {Record<string, boolean|number|string|null>} b */
+  /** @param {PopupValues} a @param {PopupValues} b */
   function settingDifferences(a, b) {
     const left = pick(a);
     const right = pick(b);
 
-    return Object.keys(CHOICES).filter((key) => left[key] !== right[key]).length;
+    // Older files leave the current answers alone.
+    const answers = Object.hasOwn(b, 'decided') && String(left.decided) !== String(right.decided);
+
+    return Object.keys(CHOICES).filter((key) => left[key] !== right[key]).length + Number(answers);
   }
 
-  window.yugenTransfer = { exportSettings, importSettings, settingDifferences, defaults: () => ({ ...DEFAULTS }), pick };
+  window.yugenTransfer = { exportSettings, importSettings, settingDifferences, defaults: () => ({ ...DEFAULTS, decided: [] }), pick };
 })();

@@ -17,6 +17,11 @@
 
   const LIMIT = 3;
 
+  window.yugenOffers = {
+    counts: [MEMORY, HINTS, INTROS],
+    answers: (keys) => NAMES.flatMap(([key]) => (Array.isArray(keys) && keys.includes(key) ? [key] : []))
+  };
+
   const again = document.getElementById('offers-again');
   const quiet = document.getElementById('offers-quiet');
   const sync = globalThis.chrome?.storage?.sync;
@@ -35,31 +40,11 @@
     quiet.textContent = names.length > 3 ? `No longer asks about ${names.length} things` : `No longer asks about ${names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names.at(-1)}` : names[0]}`;
   }
 
-  async function forget() {
-    await Promise.all([sync.remove('decided'), local.remove([MEMORY, HINTS, INTROS])]);
-  }
-
   again.addEventListener('click', async () => {
-    await forget();
+    await sync.remove('decided');
+    await local.remove(window.yugenOffers.counts);
     document.getElementById('extrasOffers')?.focus();
     await show();
-  });
-
-  // Back to defaults is back to the start. Its Undo brings the answers back too.
-  /** @type {{decided: string[], counts: Record<string, *>}|null} */
-  let forgotten = null;
-
-  document.getElementById('reset-settings')?.addEventListener('click', async () => {
-    const [{ decided }, counts] = await Promise.all([sync.get({ decided: [] }), local.get([MEMORY, HINTS, INTROS])]);
-    forgotten = { decided: Array.isArray(decided) ? decided : [], counts };
-    await forget();
-  });
-  document.getElementById('import-apply')?.addEventListener('click', () => { forgotten = null; });
-  document.getElementById('advanced-undo')?.addEventListener('click', async () => {
-    if (!forgotten) return;
-    const { decided, counts } = forgotten;
-    forgotten = null;
-    await Promise.all([sync.set({ decided }), local.set(counts)]);
   });
 
   globalThis.chrome.storage.onChanged?.addListener((changes) => {

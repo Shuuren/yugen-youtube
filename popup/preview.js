@@ -180,7 +180,7 @@ function introZenPreview(page) {
   if (!before) return;
   const start = { ...current, ...before };
 
-  /** @type {Record<string, boolean|number|string|null>} */
+  /** @type {PopupValues} */
   const was = current;
 
   if (page !== 'playlist' && Object.entries(before).every(([key, value]) => was[key] === value)) {

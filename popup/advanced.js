@@ -15,10 +15,10 @@
 
   const inTab = new URLSearchParams(location.search).has('tab');
 
-  /** @type {Record<string, boolean|string>|null} */
+  /** @type {TransferSettings|null} */
   let staged = null;
 
-  /** @type {import('./popup.js').PopupSettings|null} */
+  /** @type {{settings: import('./popup.js').PopupSettings, counts?: Record<string, unknown>}|null} */
   let previous = null;
 
   if (!transfer || !message || !undo || !review || !summary || !file) return;
@@ -41,12 +41,14 @@
     window.setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
 
-  /** @param {Record<string, boolean|string>} next @param {string} done */
-  async function replace(next, done) {
-    previous = window.getPopupSettings();
+  /** @param {TransferSettings} next @param {string} done @param {Record<string, unknown>} [counts] */
+  async function replace(next, done, counts) {
+    previous = { settings: window.getPopupSettings(), counts };
 
     try {
       await window.replaceSettings(next);
+
+      if (counts) await chrome.storage.local.remove(window.yugenOffers.counts);
       say(done, true);
     } catch {
       previous = null;
@@ -119,15 +121,19 @@
   document.getElementById('reset-settings')?.addEventListener('click', async () => {
     const defaults = transfer.defaults();
 
-    if (!transfer.settingDifferences(window.getPopupSettings(), defaults)) say('Already using default settings.');
-    else await replace(defaults, 'Default settings restored.');
+    const counts = await chrome.storage.local.get(window.yugenOffers.counts);
+
+    if (!Object.keys(counts).length && !transfer.settingDifferences(window.getPopupSettings(), defaults)) say('Already using default settings.');
+    else await replace(defaults, 'Default settings restored.', counts);
   });
 
   undo.addEventListener('click', async () => {
     if (!previous) return;
-    const back = transfer.pick(previous);
+    const { settings, counts } = previous;
+    await window.replaceSettings(transfer.pick(settings));
+
+    if (counts) await chrome.storage.local.set(counts);
     previous = null;
-    await window.replaceSettings(back);
     say('Previous settings restored.');
   });
 

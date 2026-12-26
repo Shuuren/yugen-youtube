@@ -50,10 +50,24 @@
     void local.set({ [MEMORY]: memory }).catch(() => {});
   }
 
+  /** @type {Map<string, DecisionValues>} */
+  const latest = new Map();
+
   /** @param {DecisionValues} change */
   function save(change) {
+    const before = values;
     values = { ...values, ...change };
-    void sync.set(change).catch((error) => console.error('[Yūgen] Could not save the decision.', error));
+    const keys = Object.keys(change);
+
+    for (const key of keys) latest.set(key, change);
+    void sync.set(change).catch((error) => {
+      console.error('[Yūgen] Could not save the decision.', error);
+      const restore = keys.filter((key) => latest.get(key) === change);
+
+      for (const key of restore) take(key, before[key]);
+
+      if (restore.length) tell(restore);
+    });
   }
 
   // An Extra that is on needs no question: it was answered in the popup.
@@ -91,6 +105,8 @@
 
   /** Whatever is stored, or the default for it. @param {string} key @param {*} stored */
   function take(key, stored) {
+    latest.delete(key);
+
     if (key === 'decided') values.decided = Array.isArray(stored) ? stored.map(String) : [];
     else if (key === 'startupMode') values[key] = stored === 'zen' ? 'zen' : 'theater';
     else if (key === 'zenShortcut') values[key] = stored === 't' ? 't' : 'shift-t';

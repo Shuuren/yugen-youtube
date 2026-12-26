@@ -141,6 +141,19 @@ async function createHarness(options = {}) {
     Boolean
   };
 
+  if (options.counts) {
+    for (const id of ['offers-again', 'offers-quiet', 'reset-settings', 'advanced-message', 'advanced-undo', 'import-file', 'import-review', 'import-summary']) document.elements.set(id, new FakeElement(id));
+    storage.local = {
+      get: async () => ({ ...options.counts }),
+      remove: async (keys) => { for (const key of keys) delete options.counts[key]; },
+      set: async (values) => Object.assign(options.counts, values)
+    };
+
+    Object.assign(sandbox, { URLSearchParams, location: { search: '' } });
+
+    for (const name of ['offers', 'transfer', 'advanced']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'popup', name + '.js'), 'utf8'), sandbox);
+  }
+
   vm.runInNewContext(source, sandbox, { filename: 'popup/popup.js' });
   await flush();
 
@@ -519,9 +532,38 @@ function testMotionPreview() {
   assert(chapters.inert && demo.classList.contains('still') && document.activeElement === toggle, 'reduced motion or focus failed in the sample');
 }
 
+async function testResetAnswers() {
+  for (const decided of [['hideComments'], []]) {
+    const counts = decided.length ? {} : { yugenHints: 2 };
+    const { document, storage } = await createHarness({ initialSettings: { decided }, counts });
+    const undo = document.getElementById('advanced-undo');
+    document.getElementById('reset-settings').dispatch('click');
+    await flush();
+    assert(storage.writes.length === 1 && storage.writes[0].decided?.length === 0, 'Reset missed answers or counts at default settings');
+    assert(decided.length || counts.yugenHints === 2, 'Reset cleared counts before the settings saved');
+    storage.pendingSets.shift().resolve();
+    await flush();
+    assert(!undo.hidden && !counts.yugenHints, 'Reset left its counts or hid Undo');
+    undo.dispatch('click');
+    assert(storage.writes.length === 2 && String(storage.writes[1].decided) === String(decided), 'Undo lost the saved answers');
+    storage.pendingSets.shift().resolve();
+    await flush();
+    assert(decided.length || counts.yugenHints === 2, 'Undo lost local counts');
+  }
+
+  const counts = { yugenHints: 1 };
+  const failed = await createHarness({ counts });
+  failed.document.getElementById('reset-settings').dispatch('click');
+  await flush();
+  failed.storage.pendingSets.shift().reject(new Error('Reset failed'));
+  await flush();
+  assert(counts.yugenHints === 1 && failed.document.getElementById('advanced-undo').hidden, 'a failed reset forgot the counts or offered Undo');
+}
+
 function testSettingsFile() {
   const window = {};
   const file = path.join(__dirname, '..', 'popup', 'transfer.js');
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'popup', 'offers.js'), 'utf8'), { window, document: new FakeDocument() });
   vm.runInNewContext(fs.readFileSync(file, 'utf8'), { window }, { filename: file });
   const { exportSettings, importSettings, settingDifferences, defaults } = window.yugenTransfer;
   const saved = { ...defaults(), startupMode: 'zen', playlistLocation: 'hidden', panelMotion: 'quick', detailsLocation: 'card' };
@@ -531,6 +573,12 @@ function testSettingsFile() {
   const restored = importSettings(text);
   assert(restored.startupMode === 'zen' && restored.playlistLocation === 'hidden' && settingDifferences(saved, restored) === 0, 'export and import did not round-trip');
   assert(settingDifferences(defaults(), restored) === 2, 'differences miscounted');
+  const answers = importSettings(exportSettings({ ...defaults(), decided: ['hideComments', 'hideComments', 'unknown', 'useT'], yugenHints: 2 }));
+  assert(answers.decided?.join() === 'hideComments,useT' && !('yugenHints' in answers) && settingDifferences(defaults(), answers) === 1, 'answers alone did not round-trip');
+  const mixed = importSettings(JSON.stringify({ ...parsed, settings: { decided: ['useT', 'unknown', 'hideComments', 'useT', 4] } }));
+  assert(mixed.decided.join() === 'hideComments,useT' && settingDifferences(answers, mixed) === 0, 'import did not validate answers');
+  const old = importSettings(JSON.stringify({ format: 'yugen/settings', version: 1, settings: {} }));
+  assert(!('decided' in old) && settingDifferences(answers, old) === 0, 'an old file would clear answers');
   const partial = importSettings(JSON.stringify({ format: 'yugen/settings', version: 1, settings: { hideHeader: false } }));
   assert(partial.hideHeader === false && partial.autoZen === true && partial.animateModes === true, 'a partial file did not fill defaults');
   const still = { ...defaults(), animateModes: false };
@@ -541,6 +589,7 @@ function testSettingsFile() {
   for (const bad of [
     { format: 'x-extension/settings', version: 1, settings: {} },
     { format: 'yugen/settings', version: 2, settings: {} },
+    { format: 'yugen/settings', version: 1, settings: { decided: 'useT' } },
     { format: 'yugen/settings', version: 1, settings: { panelMotion: 'quick' } },
     { format: 'yugen/settings', version: 1, settings: { playlistLocation: 'side' } }
   ]) {
@@ -557,6 +606,7 @@ function testSettingsFile() {
 }
 
 async function main() {
+  await testResetAnswers();
   testMotionPreview();
   testSettingsFile();
   await testMotionChoices();

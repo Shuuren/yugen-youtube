@@ -70,6 +70,8 @@
     }
 
     extras = next;
+
+    if (!on('disableAutoplay')) autoplayVideo = '';
     paint();
     redirectHome();
     turnOffAutoplay();

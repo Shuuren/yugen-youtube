@@ -9,6 +9,7 @@
   - Every suggestion has an **×** when the pointer is on it. Choose if Yūgen shouldn't ask about this again, or about anything.
   - After your answer it leaves by itself, or turns into the next one. **Undo** runs out while you watch, and waits when you reach for it.
   - Ignore a question on three videos and it stops. There are three a day at most. **Ask again** in Extras starts over.
+- **Export**, **Import** and **Reset to defaults** include your answers, and Undo brings them back.
 - Videos now start in **theater mode**, and `T` is YouTube's own key again. `Shift+T` turns on Yūgen mode, and you can swap them. Choices you already made stay.
 - **Back to video** and **Back to timestamp** work in theater mode too.
 - **Load videos in theater** is off until you say you want theater every time, and YouTube forgets it when you close the browser.

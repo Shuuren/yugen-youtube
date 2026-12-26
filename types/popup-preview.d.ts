@@ -1,3 +1,7 @@
+type PopupValues = Record<string, boolean | number | string | string[] | null>;
+
+type TransferSettings = Record<string, boolean | string | string[]>;
+
 interface Window {
   setPreviewPage?: (page: string) => void;
   YT_PREVIEW?: string;
@@ -11,13 +15,14 @@ interface Window {
   introMotionPreview?: (page: string) => void;
   yugenAdvanced?: { say(text: string, undoable?: boolean): void; download(name: string, text: string): void };
   getPopupSettings?: () => import('../popup/popup.js').PopupSettings;
-  replaceSettings?: (values: Record<string, boolean | string>) => Promise<void>;
+  replaceSettings?: (values: TransferSettings) => Promise<void>;
+  yugenOffers: { counts: string[]; answers(keys: PopupValues[string] | undefined): string[] };
   yugenTransfer?: {
-    exportSettings(current: Record<string, boolean | number | string | null>): string;
-    importSettings(text: string): Record<string, boolean | string>;
-    settingDifferences(a: Record<string, boolean | number | string | null>, b: Record<string, boolean | number | string | null>): number;
-    defaults(): Record<string, boolean | string>;
-    pick(current: Record<string, boolean | number | string | null>): Record<string, boolean | string>;
+    exportSettings(current: PopupValues): string;
+    importSettings(text: string): TransferSettings;
+    settingDifferences(a: PopupValues, b: PopupValues): number;
+    defaults(): TransferSettings;
+    pick(current: PopupValues): TransferSettings;
   };
   updateSettingsSummary?: (settings: import('../popup/popup.js').PopupSettings) => void;
   updateMotionPreview?: (settings: import('../popup/popup.js').PopupSettings) => void;

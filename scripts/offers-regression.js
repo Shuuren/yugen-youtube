@@ -23,6 +23,7 @@ class Element {
     this.parts = parts;
     this.attributes = {};
     this.style = {};
+    this.dataset = {};
     this.classes = new Set();
     this.children = [];
     this.isConnected = true;
@@ -43,6 +44,10 @@ class Element {
 
   append(child) { this.children.push(child); }
 
+  before(row) { this.row = row; }
+
+  addEventListener() {}
+
   prepend(child) { this.children.unshift(child); }
 
   remove() { this.isConnected = false; }
@@ -50,7 +55,7 @@ class Element {
   click() { this.clicks += 1; this.onclick?.(); }
 }
 
-async function harness({ stored = {}, kept = {}, pathname = '/watch', search = '?v=one' } = {}) {
+async function harness({ stored = {}, kept = {}, pathname = '/watch', search = '?v=one', script = '' } = {}) {
   const listeners = {};
   const storage = [];
   const sync = { ...stored };
@@ -89,7 +94,8 @@ async function harness({ stored = {}, kept = {}, pathname = '/watch', search = '
   const emit = (changes) => storage.forEach((fn) => fn(changes, 'sync'));
 
   const context = {
-    console, location, URLSearchParams, HTMLElement: Element, Element,
+    console, location, URLSearchParams, HTMLElement: Element, Element, clearTimeout,
+    offerSlide: (_row, _still, change) => change(),
     MutationObserver: class { observe() {} disconnect() {} },
     matchMedia: () => ({ matches: true }),
     requestAnimationFrame: (fn) => fn(),
@@ -97,12 +103,13 @@ async function harness({ stored = {}, kept = {}, pathname = '/watch', search = '
 
  return 0; },
     document: {
+      documentElement: new Element('html'),
       createElement: () => new Element('row'),
-      querySelector: (selector) => (selector.includes('autonav-toggle') ? toggle : selector === '#movie_player' ? player : selector.includes('is-shorts') && page.answered ? shelf : null),
+      querySelector: (selector) => (selector.includes('autonav-toggle') ? toggle : selector === '#movie_player' || selector === 'ytd-watch-flexy[theater]' ? player : selector.includes('is-shorts') && page.answered ? shelf : null),
       addEventListener: (type, fn) => { listeners[type] = fn; }
     },
     createOfferButton(words) {
-      const button = { root: new Element('offer'), words, face: words.hide ? 'youtube' : 'none', state: {}, setFace(face, state = {}) { button.face = face; button.state = state; }, remove() { button.root.remove(); } };
+      const button = { root: new Element('offer'), words, face: words.own ? 'choose' : words.hide ? 'youtube' : 'none', state: {}, setFace(face, state = {}) { button.face = face; button.state = state; }, say(more) { Object.assign(words, more); }, remove() { button.root.remove(); } };
       offers.push(button);
 
       return button;
@@ -113,7 +120,7 @@ async function harness({ stored = {}, kept = {}, pathname = '/watch', search = '
           get: (defaults) => Promise.resolve({ ...defaults, ...sync }),
           set(change) {
             Object.assign(sync, change);
-            emit(Object.fromEntries(Object.entries(change).map(([key, newValue]) => [key, { newValue }])));
+            queueMicrotask(() => emit(Object.fromEntries(Object.entries(change).map(([key, newValue]) => [key, { newValue }]))));
 
             return Promise.resolve();
           }
@@ -132,6 +139,9 @@ async function harness({ stored = {}, kept = {}, pathname = '/watch', search = '
   vm.runInContext(read('src/extras-catalog.js'), context, { filename: 'src/extras-catalog.js' });
   vm.runInContext(read('src/decisions.js'), context, { filename: 'src/decisions.js' });
   vm.runInContext(read('src/offers.js'), context, { filename: 'src/offers.js' });
+
+  if (script) vm.runInContext(read(script), context, { filename: script });
+  await flush();
   await flush();
 
   const tap = async (target, isTrusted = true) => {
@@ -148,7 +158,7 @@ async function harness({ stored = {}, kept = {}, pathname = '/watch', search = '
     press.innerText = 'Hide';
   };
 
-  return { offers, sync, local, press, native, cancel, toggle, item, shelf, page, player, tap, go, emit };
+  return { offers, sync, local, press, native, cancel, toggle, item, shelf, page, player, tap, go, emit, listeners, context };
 }
 
 async function main() {
@@ -163,6 +173,8 @@ async function main() {
 
   // Yes, Undo, Show.
   offer.words.press('this');
+  await flush();
+  assert(offer.root.isConnected, 'the answer closed its own Undo');
   assert(end.sync.hideEndScreen === true && offer.face === 'yes', 'a yes did not switch the Extra on');
   offer.words.press('undo');
   assert(end.sync.hideEndScreen === false && end.sync.decided.length === 0 && offer.face === 'choose', 'Undo did not take the answer back');
@@ -184,6 +196,33 @@ async function main() {
   }
 
   assert(end.local.extrasOffersMemory.asked.hideEndScreen === 3, 'the count on this computer is wrong');
+
+  // Answered on a different tab while this question was open.
+  const other = await harness();
+  await other.tap(other.press);
+  other.emit({ decided: { newValue: ['hideEndScreen'] } });
+  assert(!other.offers[0].root.isConnected && !other.native.classes.has('yugen-offer-stands-in'), 'another tab left a stale question');
+
+  // A temporary Hide lasts only until the row leaves, even if the write fails.
+  for (const fails of [false, true]) {
+    const page = await harness({ script: 'src/hide-buttons.js' });
+    const part = new Element('description');
+    part.up = (selector) => (selector.includes('#description') ? part : null);
+    page.listeners.pointerover({ target: part });
+    const [hide] = page.offers;
+
+    if (fails) page.context.chrome.storage.sync.set = async () => { throw new Error('decision write failed'); };
+
+    hide.words.press('this');
+    assert(part.classes.has('yugen-part-hidden'), 'Hide did not take effect at once');
+
+    if (fails) page.emit({ decided: { newValue: ['hideComments'] } });
+    await flush();
+
+    if (fails) assert(page.context.yugenDecisions.open('hideDescription') && !page.context.yugenDecisions.open('hideComments') && !hide.root.isConnected, 'a failed write kept the answer or lost a newer one');
+    else hide.words.gone();
+    assert(!part.classes.has('yugen-part-hidden'), 'the description stayed hidden after the row left');
+  }
 
   // Nothing without a real press, when the Extra is on, when it is switched off, or once it was decided.
   const script = await harness();
@@ -256,6 +295,19 @@ async function main() {
   const tomorrow = await harness({ kept: { extrasOffersMemory: { asked: { useT: 1 }, day: 'yesterday', today: 3 } } });
   await tomorrow.tap(tomorrow.press);
   assert(full.offers.length === 0 && tomorrow.offers.length === 1 && tomorrow.local.extrasOffersMemory.today === 1, 'the limit for a day does not hold, or does not end');
+
+  // A standalone invitation takes one of today's questions.
+  for (const today of [2, 3]) {
+    const invitation = await harness({ script: 'src/moments.js', stored: { autoZen: false }, kept: { extrasOffersMemory: { day: new Date().toDateString(), today } } });
+    assert(invitation.offers.length === 3 - today && invitation.local.extrasOffersMemory.today === 3, 'Try ignored the daily limit');
+  }
+
+  const third = await harness({ script: 'src/moments.js', kept: { extrasOffersMemory: { day: new Date().toDateString(), today: 2 } } });
+  const [theater] = third.offers;
+  theater.words.press('this');
+  await flush();
+  theater.words.gone();
+  assert(theater.root.isConnected && theater.words.choices[0] === 'Try' && third.local.extrasOffersMemory.today === 3, 'Try after Yes counted as another question');
 
   // The ×: about this, or about anything. Either can be taken back, and neither changes the Extra.
   const crossed = await harness();

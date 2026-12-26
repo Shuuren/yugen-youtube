@@ -44,6 +44,7 @@
 
   /** @param {string} key */
   function remove(key) {
+    shown.get(key)?.part.classList.remove('yugen-part-hidden');
     shown.get(key)?.button.remove();
     shown.get(key)?.row.remove();
     shown.delete(key);
@@ -189,7 +190,6 @@
   document.addEventListener('pointerover', (event) => point(event.target), { passive: true });
   document.addEventListener('focusin', (event) => point(event.target));
   document.addEventListener('yt-navigate-start', () => {
-    for (const { part } of shown.values()) part.classList.remove('yugen-part-hidden');
     clear();
     looked.clear();
   });
@@ -199,13 +199,9 @@
     for (const [key, entry] of shown) {
       const { face } = entry.button;
 
-      if (face === 'stopped') continue;
-      const agrees = face === 'yes' ? decisions.value(key) === true : face === 'kept' ? !decisions.open(key) && decisions.value(key) !== true : decisions.open(key);
+      const agrees = face === 'yes' ? decisions.value(key) === true : face === 'kept' || face === 'stopped' ? !decisions.open(key) && decisions.value(key) !== true : decisions.open(key);
 
-      if (!agrees) {
-        entry.part.classList.remove('yugen-part-hidden');
-        remove(key);
-      }
+      if (!agrees) remove(key);
     }
   });
 })();

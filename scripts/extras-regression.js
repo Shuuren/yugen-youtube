@@ -113,6 +113,10 @@ async function main() {
   auto.listeners.navigate.forEach((fn) => fn());
   auto.timers.forEach((fn) => fn());
   assert(auto.toggle.clicks === 2, 'autoplay was not turned off on the next video');
+  auto.listeners.storage.forEach((fn) => fn({ disableAutoplay: { newValue: false } }, 'sync'));
+  auto.toggle.checked = 'true';
+  auto.listeners.storage.forEach((fn) => fn({ disableAutoplay: { newValue: true } }, 'sync'));
+  assert(auto.toggle.clicks === 3, 'Yes after Undo left autoplay on');
 
   // Every Extra reaches the popup, its export file and the manifest.
   const html = read('popup/popup.html');
