@@ -80,6 +80,11 @@
 
       return () => save({ ...before, decided: values.decided.filter((item) => item !== key) });
     },
+    stop() {
+      save({ extrasOffers: false });
+
+      return () => save({ extrasOffers: true });
+    },
     still: () => values.animations === false || matchMedia('(prefers-reduced-motion: reduce)').matches,
     listen: (listener) => { listeners.push(listener); }
   };

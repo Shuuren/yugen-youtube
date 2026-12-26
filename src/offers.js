@@ -79,6 +79,7 @@
 
     const button = window.createOfferButton({
       ...WORDS[key], hide, show, eye, choices: ['Yes', 'No'], still: decisions.still,
+      stop: (all) => (all ? decisions.stop() : decisions.settle(key)),
       press(part) {
         if (part === 'show') {
           native?.querySelector('button')?.click();
@@ -116,6 +117,9 @@
         else close();
       }
     });
+
+    // On end screens it stands where YouTube's button was, at the very edge, and under the pointer that pressed it: the × is out.
+    button.root.classList.toggle('tucks', !native);
 
     if (askedOn !== page()) {
       askedOn = page();
@@ -182,8 +186,8 @@
     if (!player) return;
     start('disableAutoplay', {
       place(root) {
-        root.style.top = '12px';
-        root.style.right = '12px';
+        root.style.top = '14px';
+        root.style.right = '8px';
         root.classList.add('with-controls', 'makes-room');
         player.append(root);
 
@@ -255,7 +259,7 @@
       place(root) {
         root.classList.add('with-controls', 'makes-room');
         root.style.top = `${box.top - frame.top + (box.height - 24) / 2}px`;
-        root.style.right = `${frame.right - box.right}px`;
+        root.style.right = '8px';
         player.append(root);
 
         return () => {};

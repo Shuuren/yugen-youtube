@@ -6,7 +6,8 @@
   - Use YouTube's own way to remove the end screen, the next video, Shorts, shopping, an info card or a Mix, and Yūgen asks if it should always do that.
   - Put the pointer on the description, shopping, comments or recommendations and choose **Hide** or **Keep**.
   - Yūgen asks about its own settings too: how videos start, the `T` key, the top bar, live chat and the Back buttons.
-  - After your answer it leaves by itself. **Undo** runs out while you watch, and waits when you reach for it.
+  - Every suggestion has an **×** when the pointer is on it. Choose if Yūgen shouldn't ask about this again, or about anything.
+  - After your answer it leaves by itself, or turns into the next one. **Undo** runs out while you watch, and waits when you reach for it.
   - Ignore a question on three videos and it stops. There are three a day at most. **Ask again** in Extras starts over.
 - Videos now start in **theater mode**, and `T` is YouTube's own key again. `Shift+T` turns on Yūgen mode, and you can swap them. Choices you already made stay.
 - **Back to video** and **Back to timestamp** work in theater mode too.

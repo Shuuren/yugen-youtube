@@ -52,6 +52,12 @@ window.createOfferButton = function createOfferButton(words) {
   let changed = -Infinity;
   let stay = () => {};
 
+  // The × (words.stop): what it stopped, and how to take that back.
+  let all = false;
+  let restart = () => {};
+
+  let shows = false;
+
   /** @param {string} name @param {() => void} press */
   function button(name, press) {
     const element = document.createElement('button');
@@ -93,11 +99,33 @@ window.createOfferButton = function createOfferButton(words) {
     any: wordsIn('', '')
   };
 
+  // After the × the two answers are what to stop: this, or anything.
+  /** @param {'this'|'any'} part */
+  function choose(part) {
+    if (face !== 'which') {
+      words.press(part);
+
+      return;
+    }
+
+    all = part === 'any';
+    restart = words.stop?.(all) || (() => {});
+    setFace('stopped');
+  }
+
   const parts = {
-    side: button('side', () => words.press(face === 'choose' ? 'show' : 'undo')),
+    side: button('side', () => {
+      if (face === 'stopped') {
+        restart();
+        setFace('choose', { native: shows });
+      } else {
+        words.press(face === 'choose' ? 'show' : 'undo');
+      }
+    }),
     main: button('main', () => words.press('words')),
-    this: button('choice', () => words.press('this')),
-    any: button('choice', () => words.press('any'))
+    this: button('choice', () => choose('this')),
+    any: button('choice', () => choose('any')),
+    close: button('close', () => setFace(face === 'which' ? 'choose' : 'which', { native: shows }))
   };
 
   // Drawn behind the words: the line beside Show, and the shape of a choice.
@@ -112,6 +140,17 @@ window.createOfferButton = function createOfferButton(words) {
   parts.this.append(text.this);
   parts.any.append(text.any);
 
+  // Three lines, so that the × can turn into an arrow (offers.css).
+  const cross = offerIcon('0 0 12 12', 'M3 3L9 9');
+
+  for (const path of ['M6 6L9 3', 'M6 6L3 9']) {
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    line.setAttribute('d', path);
+    cross.append(line);
+  }
+
+  parts.close.append(cross);
+
   // The white shape, apart from what stands on it, so it can grow without a new layout.
   const shell = document.createElement('span');
   const sheet = document.createElement('span');
@@ -121,7 +160,7 @@ window.createOfferButton = function createOfferButton(words) {
   ghosts.className = 'ghosts';
   ghosts.setAttribute('aria-hidden', 'true');
   shell.append(sheet);
-  root.append(shell, parts.side, mark, parts.main, parts.this, parts.any, ghosts);
+  root.append(shell, parts.side, mark, parts.main, parts.this, parts.any, parts.close, ghosts);
 
   // The player also listens for clicks and keys: Space would pause the video.
   for (const type of ['click', 'dblclick', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchstart', 'touchend']) {
@@ -135,7 +174,9 @@ window.createOfferButton = function createOfferButton(words) {
     root.addEventListener(type, (event) => {
       if (!(event instanceof KeyboardEvent)) return;
 
-      if (event.key === ' ' || event.key === 'Enter') event.stopPropagation();
+      if (event.key === ' ' || event.key === 'Enter' || (event.key === 'Escape' && face === 'which')) event.stopPropagation();
+
+      if (event.key === 'Escape' && face === 'which' && type === 'keydown') setFace('choose', { native: shows });
     });
   }
 
@@ -144,6 +185,25 @@ window.createOfferButton = function createOfferButton(words) {
     const box = element.getBoundingClientRect();
 
     return { left: box.left - edge, right: box.right - edge };
+  }
+
+  /** Where the × stands, whether or not it is tucked away just now. */
+  function crossAt() {
+    const left = parts.close.offsetLeft - root.offsetWidth;
+
+    return { left, right: left + parts.close.offsetWidth };
+  }
+
+  /** The shape behind an answer, from its old width to its new one. Its right edge travels with the answer. @param {HTMLElement} frame @param {number} was @param {number} now */
+  function growFrom(frame, was, now) {
+    const behind = frame.querySelector('.behind');
+
+    if (!(behind instanceof HTMLElement) || Math.abs(was - now) < 0.5) return;
+    // Clipped, not scaled: the corners stay round. A shape that shrinks starts as wide as it was.
+    const more = Math.max(0, was - now);
+    const round = getComputedStyle(behind).borderTopLeftRadius;
+    behind.style.left = more ? `${-more}px` : '';
+    behind.animate({ clipPath: [`inset(0 0 0 ${Math.max(0, now - was)}px round ${round})`, `inset(0 0 0 ${more}px round ${round})`] }, { ...OFFER_SPRING, fill: 'forwards' });
   }
 
   /** @param {Element} element @param {number} from @param {number} [to] */
@@ -164,7 +224,7 @@ window.createOfferButton = function createOfferButton(words) {
     element.style.right = `${-place.right}px`;
     ghosts.append(element);
     travel(element, 0, shift);
-    const gone = element.animate({ opacity: [1, 0] }, { duration: 110, easing: 'ease-in', fill: 'forwards' });
+    const gone = element.animate({ opacity: [1, 0] }, { duration: 100, easing: 'cubic-bezier(.23, 1, .32, 1)', fill: 'forwards' });
     const remove = () => element.remove();
     gone.finished.then(remove, remove);
   }
@@ -197,7 +257,9 @@ window.createOfferButton = function createOfferButton(words) {
 
     return {
       width: edge - sheet.getBoundingClientRect().left,
+      edge,
       mark: at(mark, edge),
+      close: parts.close.hidden ? null : crossAt(),
       texts: Object.fromEntries(Object.entries(text).map(([key, holder]) => {
         if (holder.closest('[hidden]')) return [key, null];
 
@@ -238,6 +300,7 @@ window.createOfferButton = function createOfferButton(words) {
     const box = root.getBoundingClientRect();
     const edge = box.right;
     const markNow = at(mark, edge);
+    const closeNow = parts.close.hidden ? null : crossAt();
 
     const settled = lines.map((line) => ({
       ...line,
@@ -247,12 +310,23 @@ window.createOfferButton = function createOfferButton(words) {
     }));
 
     // What stays, in order, with how far it has to come. The icon without the space after it: a letter may use that on its way in.
-    /** @type {(OfferSpan & {key: string})[]} */
-    const kept = [{ key: 'mark', left: markNow.left, right: markNow.right - 5, shift: was.mark.left - markNow.left }];
+    /** @type {(OfferSpan & {key: string, leading?: number})[]} */
+    const kept = [{ key: 'mark', left: markNow.left, right: markNow.right - (root.classList.contains('large') ? 8 : 6), shift: was.mark.left - markNow.left }];
 
     for (const line of settled) {
       if (line.length && line.before) kept.push({ key: line.key, ...line.middle, shift: line.before.places[line.a].left - line.middle.left });
     }
+
+    // An answer that becomes another one keeps its place in the row, and its shape grows or shrinks into the new one.
+    /** @param {typeof settled[number]} line */
+    const resized = (line) => Boolean(line.frame?.matches('.choice:enabled') && line.before?.backed);
+
+    for (const line of settled) {
+      if (resized(line) && line.before) kept.push({ key: line.key, ...line.place, shift: line.before.frame.right - line.place.right, leading: line.before.frame.left - line.place.left });
+    }
+
+    // The × stays too: an answer that comes in beside it waits until it is clear of it.
+    if (closeNow && was.close) kept.push({ key: 'close', ...closeNow, shift: was.close.left - closeNow.left });
 
     kept.sort((one, other) => one.left - other.left);
 
@@ -266,7 +340,7 @@ window.createOfferButton = function createOfferButton(words) {
       const after = others.find((item) => item.left >= place.right - 1);
       const nearest = !before ? after : !after || place.left - before.right <= after.left - place.right ? before : after;
 
-      return { shift: (kept.find((item) => item.key === key) || nearest || end).shift, before: before || start, after: after || end };
+      return { shift: (kept.find((item) => item.key === key) || nearest || end).shift, before: before || start, after: after ? { ...after, shift: after.leading ?? after.shift } : end };
     }
 
     // Moved. The shape is one wide sheet that slides, clipped at the right edge it never leaves.
@@ -275,9 +349,15 @@ window.createOfferButton = function createOfferButton(words) {
     travel(sheet, wide - was.width, wide - box.width);
     travel(mark, was.mark.left - markNow.left);
 
+    // Out of the way for the ×, and back in line without it.
+    if (Math.abs(was.edge - edge) > 0.5) travel(root, was.edge - edge);
+
     for (const { key, before, length, pieces, frame, place, units } of settled) {
       const near = around(key, place);
       const shift = !length && frame && before ? before.frame.right - place.right : near.shift;
+      const grows = frame && before && frame.matches('.choice:enabled') && before.backed;
+
+      if (grows) growFrom(frame, before.frame.right - before.frame.left, place.right - place.left);
 
       if (frame) travel(frame, shift);
       else for (const part of pieces) if (part.childElementCount) travel(part, shift);
@@ -287,10 +367,11 @@ window.createOfferButton = function createOfferButton(words) {
 
       for (const { element, left, right } of units) {
         const spot = { left, right, shift };
-        const sides = around(key, spot);
+        // Inside a shape that is still growing, its own edges are what a word waits for.
+        const sides = grows ? { before: { left: -Infinity, right: place.left + 4, shift: before.frame.left - place.left }, after: { left: place.right - 4, right: Infinity, shift } } : around(key, spot);
         // Where old letters go from the same line, new ones wait until they are gone.
         const wait = !length ? 70 : before && before.sentence.length > length ? 95 : 20;
-        arrive(element, Math.max(wait, roomAt(spot, sides.before, sides.after) - (soft ? 80 : 30)), soft);
+        arrive(element, Math.max(wait, roomAt(spot, sides.before, sides.after) - (soft ? 45 : 30)), soft);
       }
 
       // The shape behind a choice, and the line beside Show, come in with their words.
@@ -299,6 +380,13 @@ window.createOfferButton = function createOfferButton(words) {
 
         if (behind) arrive(behind, Math.max(70, roomAt({ ...place, shift }, near.before, near.after) - 50), false);
       }
+    }
+
+    if (closeNow) {
+      const near = around('close', closeNow);
+      travel(parts.close, was.close ? was.close.left - closeNow.left : near.shift);
+
+      if (!was.close) arrive(parts.close, Math.max(70, roomAt({ left: closeNow.left + 6, right: closeNow.right - 6, shift: near.shift }, near.before, { ...near.after, left: 0 }) - 50), false);
     }
 
     // What goes keeps to the nearest thing that stays, by where they stood.
@@ -342,7 +430,10 @@ window.createOfferButton = function createOfferButton(words) {
     const appears = face === 'none' && next !== 'none';
     const was = moves && !appears ? look() : null;
     const held = root.contains(document.activeElement);
-    const chooses = next === 'choose';
+    const stopped = next === 'stopped';
+    const chooses = next === 'choose' || next === 'which';
+
+    if (next === 'choose') shows = native;
     // On end screens YouTube's own Hide is pressed. A button of ours is pressed here.
     const presses = Boolean(words.own) && next === 'youtube';
     face = next;
@@ -352,12 +443,14 @@ window.createOfferButton = function createOfferButton(words) {
     ghosts.replaceChildren();
     shell.style.width = '';
 
+    for (const part of [parts.this, parts.any]) /** @type {HTMLElement} */ (part.querySelector('.behind')).style.left = '';
+
     root.dataset.face = next;
     mark.dataset.shows = next === 'youtube' && !words.own ? 'eye' : 'icon';
 
-    const sentence = { youtube: words.hide, none: words.ask, choose: words.ask, yes: words.done, kept: words.kept || '' }[next];
-    const side = chooses ? native && words.show : next === 'yes' || next === 'kept' ? 'Undo' : '';
-    const [one, other] = words.choices || ['', ''];
+    const sentence = { youtube: words.hide, none: words.ask, choose: words.ask, yes: words.done, kept: words.kept || '', which: 'Don’t ask about', stopped: 'Won’t ask about' }[next];
+    const side = next === 'choose' ? native && words.show : ['yes', 'kept', 'stopped'].includes(next) ? 'Undo' : '';
+    const [one, other] = next === 'which' ? [words.about[0].toUpperCase() + words.about.slice(1), 'Anything'] : stopped ? [words.about, 'anything'] : words.choices || ['', ''];
 
     write(text.label, sentence);
 
@@ -367,19 +460,25 @@ window.createOfferButton = function createOfferButton(words) {
 
     // A decision: both answers stand side by side, and either one is the end of it.
     parts.side.hidden = !side;
-    parts.this.hidden = !chooses;
+    parts.this.hidden = !chooses && !(stopped && !all);
     // An invitation has one button.
-    parts.any.hidden = !chooses || !other;
+    parts.any.hidden = !(chooses && other) && !(stopped && all);
+    parts.this.disabled = stopped;
+    parts.any.disabled = stopped;
+    parts.close.hidden = !words.stop || !chooses;
+    parts.close.setAttribute('aria-label', next === 'which' ? 'Back' : 'Don’t ask again');
+    root.classList.toggle('wordless', !sentence);
     parts.main.disabled = !presses;
     mark.disabled = !presses;
     mark.tabIndex = -1;
     mark.setAttribute('aria-hidden', 'true');
-    root.setAttribute('aria-label', plain(sentence) ? `Yūgen: ${plain(sentence)}` : `Yūgen: ${words.about}`);
+    const said = stopped ? `${sentence} ${all ? 'anything' : words.about}` : plain(sentence);
+    root.setAttribute('aria-label', `Yūgen: ${said || words.about}`);
 
-    if (sentence && next !== 'youtube') announce(plain(sentence));
-    parts.main.setAttribute('aria-label', plain(presses ? words.own || '' : sentence));
-    parts.this.setAttribute('aria-label', words.ask && other ? one : `${one} ${words.about}`);
-    parts.any.setAttribute('aria-label', words.ask ? other : `${other} ${words.about}`);
+    if (said && next !== 'youtube') announce(said);
+    parts.main.setAttribute('aria-label', presses ? plain(words.own || '') : said);
+    parts.this.setAttribute('aria-label', next === 'which' || (words.ask && other) ? one : `${one} ${words.about}`);
+    parts.any.setAttribute('aria-label', next === 'which' || words.ask ? other : `${other} ${words.about}`);
     parts.side.setAttribute('aria-label', side || '');
 
     if (was) morph(was);
@@ -391,7 +490,7 @@ window.createOfferButton = function createOfferButton(words) {
     }
 
     // Answered: it leaves by itself, for good.
-    if (words.gone && (next === 'yes' || next === 'kept')) stay = window.offerLeaves(root, words.gone);
+    if (words.gone && ['yes', 'kept', 'stopped'].includes(next)) stay = window.offerLeaves(root, words.gone, words.stays);
   }
 
   setFace(face);
@@ -401,6 +500,7 @@ window.createOfferButton = function createOfferButton(words) {
   return {
     root, setFace,
     get face() { return face; },
+    say(more) { Object.assign(words, more); },
     remove() {
       stay();
       stay = () => {};

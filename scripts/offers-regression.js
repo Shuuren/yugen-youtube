@@ -30,7 +30,7 @@ class Element {
     this.offsetHeight = 40;
     this.clicks = 0;
     const { classes } = this;
-    this.classList = { add: (item) => classes.add(item), remove: (item) => classes.delete(item), contains: (item) => classes.has(item) };
+    this.classList = { add: (item) => classes.add(item), remove: (item) => classes.delete(item), contains: (item) => classes.has(item), toggle: (item, on) => (on ? classes.add(item) : classes.delete(item)) };
   }
 
   getAttribute(name) { return this.attributes[name] ?? null; }
@@ -256,6 +256,26 @@ async function main() {
   const tomorrow = await harness({ kept: { extrasOffersMemory: { asked: { useT: 1 }, day: 'yesterday', today: 3 } } });
   await tomorrow.tap(tomorrow.press);
   assert(full.offers.length === 0 && tomorrow.offers.length === 1 && tomorrow.local.extrasOffersMemory.today === 1, 'the limit for a day does not hold, or does not end');
+
+  // The ×: about this, or about anything. Either can be taken back, and neither changes the Extra.
+  const crossed = await harness();
+  await crossed.tap(crossed.press);
+  const back = crossed.offers[0].words.stop(false);
+  assert(crossed.sync.decided[0] === 'hideEndScreen' && !crossed.sync.hideEndScreen, 'the × did not stop this one');
+  back();
+  const again = crossed.offers[0].words.stop(true);
+  assert(crossed.sync.decided.length === 0 && crossed.sync.extrasOffers === false, 'the × did not stop everything');
+  crossed.go('?v=two');
+  await crossed.tap(crossed.press);
+  assert(crossed.offers.length === 1, 'it asked after everything was stopped');
+  again();
+  assert(crossed.sync.extrasOffers === true, 'stopping everything could not be undone');
+
+  // Every suggestion has an ×.
+  for (const file of ['src/offers.js', 'src/hide-buttons.js', 'src/moments.js']) {
+    const text = read(file);
+    assert((text.match(/createOfferButton\(/g) || []).length === (text.match(/\bstop: \(all\) =>/g) || []).length, `${file} has a suggestion without an ×`);
+  }
 
   // Once it left by itself YouTube's button has its place back, and the answer stays.
   const left = await harness();

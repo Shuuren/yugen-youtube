@@ -96,7 +96,7 @@ function aim(thing, changed, signal) {
 }
 
 /** @type {Window['offerLeaves']} */
-window.offerLeaves = function offerLeaves(root, gone) {
+window.offerLeaves = function offerLeaves(root, gone, stays = () => false) {
   const side = root.querySelector('.side');
 
   if (!(side instanceof HTMLElement)) return () => {};
@@ -218,6 +218,14 @@ window.offerLeaves = function offerLeaves(root, gone) {
         time.currentTime = end - LEAST;
         run();
       }, 500);
+
+      return;
+    }
+
+    // Something else comes in its place: the same button turns into it.
+    if (stays()) {
+      stop();
+      gone();
 
       return;
     }

@@ -94,6 +94,7 @@
 
     const button = window.createOfferButton({
       own: item.name, choices: ['Hide', 'Keep'], hide: '', show: '', eye: null, ask: '', done: item.done, kept: item.kept, about: item.name.toLowerCase(), still: decisions.still,
+      stop: (all) => (all ? decisions.stop() : decisions.settle(item.key)),
       press(press) {
         const hidden = entry.button.face === 'yes';
 
@@ -115,6 +116,7 @@
     });
 
     button.root.classList.toggle('large', !item.above);
+    button.root.classList.add('tucks');
     row.append(button.root);
     standsAt(part).before(row);
 
@@ -196,6 +198,8 @@
   decisions.listen(() => {
     for (const [key, entry] of shown) {
       const { face } = entry.button;
+
+      if (face === 'stopped') continue;
       const agrees = face === 'yes' ? decisions.value(key) === true : face === 'kept' ? !decisions.open(key) && decisions.value(key) !== true : decisions.open(key);
 
       if (!agrees) {

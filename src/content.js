@@ -1090,6 +1090,9 @@ function handlePanelEscape(event) {
   if (event.key !== 'Escape' || event.repeat || document.fullscreenElement || event.defaultPrevented ||
     !isWatchPage()) return;
 
+  // On a suggestion that asks what to stop, Esc is the way back (offer-button.js).
+  if (event.target instanceof Element && event.target.closest('.yugen-offer[data-face="which"]')) return;
+
   if (!zenEnabled) {
     // Back to video says Esc, in theater too.
     if (watchReturns.away() && !event.isComposing && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey &&

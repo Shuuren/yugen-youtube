@@ -31,8 +31,8 @@
 
   /** @type {Record<string, {ask: string, done: string, kept: string, about: string, change?: DecisionValues, otherwise?: DecisionValues}>} */
   const QUESTIONS = {
-    startInTheater: { ask: 'Always start in theater?', done: 'Starts in theater', kept: 'YouTube decides', about: 'starting in theater', change: { autoZen: true, startupMode: 'theater', theaterOnLoad: true }, otherwise: { autoZen: false } },
-    startInYugen: { ask: 'Always start in Yūgen?', done: 'Starts in Yūgen', kept: `${SHIFT_T} brings it back`, about: 'starting in Yūgen', change: { autoZen: true, startupMode: 'zen', theaterOnLoad: true } },
+    startInTheater: { ask: 'Always start in theater?', done: 'Starts in theater', kept: 'YouTube decides', about: 'theater', change: { autoZen: true, startupMode: 'theater', theaterOnLoad: true }, otherwise: { autoZen: false } },
+    startInYugen: { ask: 'Always start in Yūgen?', done: 'Starts in Yūgen', kept: `${SHIFT_T} brings it back`, about: 'Yūgen mode', change: { autoZen: true, startupMode: 'zen', theaterOnLoad: true } },
     useT: { ask: `Use ${T} for Yūgen?`, done: `${T} turns on Yūgen`, kept: `It stays ${SHIFT_T}`, about: 'the T key', change: { zenShortcut: 't' } },
     keepTopBar: { ask: 'Keep the top bar?', done: 'Top bar stays', kept: 'Shows at the top edge', about: 'the top bar', change: { hideHeader: false } },
     keepLiveChat: { ask: 'Keep live chat open?', done: 'Live chat stays open', kept: 'Closed on start', about: 'live chat', change: { hideLiveChat: false } },
@@ -45,13 +45,13 @@
   let timer = 0;
   let waiting = 0;
 
-  // Yūgen mode was turned on with the invitation.
+  // The invitation was pressed, and Yūgen mode is on its way.
   let tried = false;
 
   // The video that already had its question.
   let askedOn = '';
 
-  /** @type {{key: string, button: OfferButton}|null} */
+  /** @type {{key: string, button: OfferButton, turn: (name: string) => void}|null} */
   let open = null;
 
   const isYugen = () => page.classList.contains('ytzt-watch-page');
@@ -60,7 +60,7 @@
 
   const video = () => new URLSearchParams(location.search).get('v') || location.pathname;
 
-  const answered = () => open?.button.face === 'yes' || open?.button.face === 'kept';
+  const answered = () => ['yes', 'kept', 'stopped'].includes(open?.button.face || '');
 
   function close() {
     open?.button.remove();
@@ -72,11 +72,11 @@
     const edge = host.getBoundingClientRect().right;
     const queue = host.querySelector('.ytp-playlist-menu-button')?.getBoundingClientRect();
 
-    return queue?.width && queue.right > edge - 160 ? Math.round(edge - queue.left + 8) : 12;
+    return queue?.width && queue.right > edge - 160 ? Math.round(edge - queue.left) : 8;
   }
 
-  /** @param {string} name @param {OfferButton} button */
-  function place(name, button) {
+  /** @param {string} name @param {OfferButton} button @param {(name: string) => void} turn */
+  function place(name, button, turn) {
     const host = player();
 
     // One thing at a time: a question waits for its answer. An answer makes way for the next question.
@@ -87,7 +87,7 @@
     button.root.classList.toggle('lowered', page.classList.contains('ytzt-reveal-header'));
     button.root.style.right = `${corner(host)}px`;
     host.append(button.root);
-    open = { key: name, button };
+    open = { key: name, button, turn };
     window.setTimeout(() => button.root.classList.add('with-controls'), READ);
 
     return true;
@@ -107,59 +107,102 @@
       return;
     }
 
-    const { change, otherwise, ...words } = QUESTIONS[name];
+    if (!suggest(name)) return;
+    askedOn = video();
+    decisions.asked(name, { daily: !follows });
+  }
+
+  /** @param {string} name */
+  function wordsOf(name) {
+    if (name === 'try') return { ask: 'Yūgen mode', done: '', kept: '', about: 'Yūgen mode', choices: ['Try', ''] };
+    const { ask: line, done, kept, about } = QUESTIONS[name];
+
+    return { ask: line, done, about, choices: ['Yes', 'No'], kept: name === 'startInYugen' && decisions.value('zenShortcut') === 't' ? `${T} brings it back` : kept };
+  }
+
+  const mayInvite = () => decisions.may('startInYugen', { daily: false }) && hints < HINT_LIMIT && !isYugen() && location.pathname === '/watch';
+
+  /** One button on the video. After a yes it can turn into the next suggestion. @param {string} first */
+  function suggest(first) {
+    let now = first;
     let undo = () => {};
 
-    if (name === 'startInYugen' && decisions.value('zenShortcut') === 't') words.kept = `${T} brings it back`;
+    // Theater is settled, so Yūgen mode can be tried right away. Yūgen mode on every video is worth the easier key.
+    function next() {
+      if (button.face !== 'yes') return '';
+
+      if (now === 'startInTheater' && mayInvite()) return 'try';
+
+      return now === 'startInYugen' && isYugen() && decisions.value('zenShortcut') !== 't' && decisions.may('useT', { daily: false }) ? 'useT' : '';
+    }
+
+    const press = () => {
+      // Pressed twice, it would be off again.
+      if (tried) return;
+      tried = true;
+      window.yugenToggle?.();
+      window.setTimeout(() => { tried = false; }, 2000);
+    };
+
+    /** @param {string} name */
+    function turn(name) {
+      now = name;
+      undo = () => {};
+
+      if (open?.button === button) open.key = name;
+      button.root.classList.toggle('yugen-try', name === 'try');
+      button.say(wordsOf(name));
+      button.setFace('choose');
+
+      if (name === 'try') invited();
+      else decisions.asked(name, { daily: false });
+    }
 
     const button = window.createOfferButton({
-      ...words, hide: '', show: '', eye: null, choices: ['Yes', 'No'], still: decisions.still,
+      ...wordsOf(first), hide: '', show: '', eye: null, still: decisions.still,
       press(part) {
         if (part === 'undo') {
           undo();
           button.setFace('choose');
+        } else if (now === 'try') {
+          press();
         } else {
-          undo = decisions.settle(name, part === 'this' ? change : otherwise);
+          undo = decisions.settle(now, part === 'this' ? QUESTIONS[now].change : QUESTIONS[now].otherwise);
           button.setFace(part === 'this' ? 'yes' : 'kept');
         }
       },
+      // No more invitations is no more about starting in it either.
+      stop: (all) => (all ? decisions.stop() : decisions.settle(now === 'try' ? 'startInYugen' : now)),
+      stays: () => Boolean(next()),
       gone() {
-        const yes = button.face === 'yes';
+        const following = next();
 
-        if (open?.button === button) close();
+        if (following) turn(following);
+        else if (open?.button === button) close();
         else button.remove();
-
-        // Theater is settled: the next thing can be tried right away, on this video.
-        if (name === 'startInTheater' && yes) opened(8, 600);
-
-        // Yūgen mode on every video is worth the easier key.
-        if (name === 'startInYugen' && yes && isYugen() && decisions.value('zenShortcut') !== 't') ask('useT', true);
       }
     });
 
-    if (!place(name, button)) return;
-    askedOn = video();
-    decisions.asked(name, { daily: !follows });
-    requestAnimationFrame(() => button.setFace('choose'));
-  }
-
-  // An invitation, not a question: one button, and all of the pill presses it.
-  function invite() {
-    if (!decisions.may('startInYugen', { daily: false }) || hints >= HINT_LIMIT || isYugen() || location.pathname !== '/watch') return;
-
-    const button = window.createOfferButton({ hide: '', show: '', eye: null, ask: 'Yūgen mode', done: '', about: 'Yūgen mode', choices: ['Try', ''], still: decisions.still, press() {} });
-
-    button.root.classList.add('yugen-try');
-    button.root.addEventListener('click', () => {
-      tried = true;
-      close();
-      window.yugenToggle?.();
+    button.root.classList.add('tucks');
+    button.root.classList.toggle('yugen-try', first === 'try');
+    // All of the invitation presses it, but for its ×.
+    button.root.addEventListener('click', (event) => {
+      if (now === 'try' && button.face === 'choose' && event.target instanceof Element && !event.target.closest('button')) press();
     });
 
-    if (!place('try', button)) return;
+    if (!place(first, button, turn)) return false;
     requestAnimationFrame(() => button.setFace('choose'));
+
+    return true;
+  }
+
+  function invited() {
     hints += 1;
     void local.set({ [HINTS]: hints }).catch(() => {});
+  }
+
+  function invite() {
+    if (mayInvite() && suggest('try')) invited();
   }
 
   /** What a video that just opened has to say, if anything. @param {number} [tries] @param {number} [wait] */
@@ -197,23 +240,33 @@
     // It stays down when the bar goes: reaching for it is what closes the bar.
     if (now.bar) open?.button.root.classList.add('lowered');
 
-    if (left && open && open.button.face === 'choose') close();
+    const asking = open?.button.face === 'choose' || open?.button.face === 'which';
+
+    if (left && asking) close();
 
     if (entered) {
-      if (open?.key === 'try' || open?.button.face === 'choose') close();
+      // The invitation turns into its question. Anything else that was asked is about the other view.
+      const trying = open?.key === 'try' ? open : null;
 
-      const invited = tried;
-      tried = false;
+      if (!trying && asking) close();
 
       // The change of mode is let finish first.
       window.setTimeout(() => {
+        tried = false;
+
         if (!isYugen()) return;
         const byItself = decisions.value('startupMode') === 'zen' && decisions.value('autoZen') === true;
 
-        // Started by itself: nothing was tried.
-        if (!byItself && decisions.may('startInYugen', { daily: !invited })) ask('startInYugen', invited);
-        // Asked before, and here again: the easier key may be welcome.
-        else if (!decisions.may('startInYugen', { daily: false }) && !(byItself && decisions.open('startInYugen')) && decisions.value('zenShortcut') !== 't') ask('useT');
+        if (trying && trying === open) {
+          if (trying.button.face === 'choose' && decisions.may('startInYugen', { daily: false })) trying.turn('startInYugen');
+          else if (!answered()) close();
+        } else if (!byItself && decisions.may('startInYugen')) {
+          // Started by itself: nothing was tried.
+          ask('startInYugen');
+        } else if (!decisions.may('startInYugen', { daily: false }) && !(byItself && decisions.open('startInYugen')) && decisions.value('zenShortcut') !== 't') {
+          // Asked before, and here again: the easier key may be welcome.
+          ask('useT');
+        }
       }, 900);
     } else if (bar && decisions.value('hideHeader')) {
       ask('keepTopBar');

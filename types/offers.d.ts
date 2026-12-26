@@ -1,7 +1,7 @@
 type OfferPart = 'words' | 'show' | 'undo' | 'this' | 'any';
 
-/** YouTube's own button, nothing yet, the decision, and what was said after each answer. */
-type OfferFace = 'youtube' | 'none' | 'choose' | 'yes' | 'kept';
+/** YouTube's own button, nothing yet, the decision, what was said after each answer, and the × with what it stopped. */
+type OfferFace = 'youtube' | 'none' | 'choose' | 'yes' | 'kept' | 'which' | 'stopped';
 
 /** Where a thing ends up, from the button's right edge, and how far from there it starts. */
 type OfferSpan = { left: number; right: number; shift: number };
@@ -11,6 +11,8 @@ type OfferButton = {
   readonly face: OfferFace;
   /** native: YouTube's Show still works. */
   setFace(face: OfferFace, state?: { native?: boolean }): void;
+  /** Other words, from the next face on: the same button turns into the next suggestion. */
+  say(more: { ask: string; done: string; kept: string; about: string; choices: string[] }): void;
   /** Takes it off the page, with everything it listens to. */
   remove(): void;
 };
@@ -32,6 +34,8 @@ interface Window {
     ignored(key: string): number;
     /** An answer, with the settings it changes. Returns its undo. */
     settle(key: string, change?: DecisionValues): () => void;
+    /** No more suggestions at all. Returns its undo. */
+    stop(): () => void;
     still(): boolean;
     /** Called when settings change, and with nothing once they are loaded. */
     listen(listener: (changed: string[]) => void): void;
@@ -47,7 +51,7 @@ interface Window {
     write(holder: Element, text: string): void;
   };
   /** Counts down on an answered button, and calls `gone` once it has left. Returns how to stop it. */
-  offerLeaves(root: HTMLElement, gone: () => void): () => void;
+  offerLeaves(root: HTMLElement, gone: () => void, stays?: () => boolean): () => void;
   /** Changes a row of ours, and moves what stands below it to its new place. */
   offerSlide(row: HTMLElement, still: boolean, change: () => void, part?: HTMLElement | null): void;
   /** A Back button was used, or passed over (watch-returns.js to moments.js). */
@@ -66,7 +70,11 @@ interface Window {
     about: string;
     still: () => boolean;
     press: (part: OfferPart) => void;
+    /** The ×, on every suggestion: don't ask about this, or about anything. Returns its undo. */
+    stop?: (all: boolean) => () => void;
     /** It had its answer and has left by itself. */
     gone?: () => void;
+    /** Something else comes in its place, so it doesn't fade. `gone` is where it turns into it. */
+    stays?: () => boolean;
   }): OfferButton;
 }
