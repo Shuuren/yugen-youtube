@@ -1258,25 +1258,6 @@ function leaveTheaterOnEscape(event) {
   button.click();
 }
 
-/**
- * @param {Element|null} child
- * @param {Element|null} parent
- * @returns {boolean}
- */
-function isDescendantOrSelf(child, parent) {
-  let current = child;
-
-  while (current) {
-    if (current === parent) {
-      return true;
-    }
-
-    current = current.parentElement;
-  }
-
-  return false;
-}
-
 function resetWatchSurfaceState() {
   headerMotion.reset();
   panelMotion.reset();
@@ -2004,7 +1985,7 @@ function isRelevantLiveChatMutation(record) {
     return Boolean(
       target &&
       ((target === frame && record.attributeName === 'collapsed' && !target.hasAttribute('collapsed')) ||
-        ((isDescendantOrSelf(target, frame) || inFrameDocument) && isChatControlArea(target)))
+        ((frame?.contains(target) || inFrameDocument) && isChatControlArea(target)))
     );
   }
 
@@ -2018,7 +1999,7 @@ function isRelevantLiveChatMutation(record) {
     return true;
   }
 
-  if (!target || (!isDescendantOrSelf(target, frame) && !inFrameDocument)) {
+  if (!target || (!frame?.contains(target) && !inFrameDocument)) {
     return false;
   }
 
@@ -2037,7 +2018,7 @@ function isLiveChatFrameNode(node) {
 /** @param {Element} element @returns {boolean} */
 function isChatControlArea(element) {
   return Boolean(
-    findChatControlContainer(element) ||
+    element.closest('#show-hide-button, #close-button') ||
     (isChatControlLike(element) && (isSemanticChatCloseControl(element) || hasChatCloseLabel(element))) ||
     element === liveChatFrame
   );
@@ -2267,54 +2248,25 @@ function isSemanticChatCloseControl(element) {
     return false;
   }
 
-  if (findChatControlContainer(element)) {
+  if (element.closest('#show-hide-button, #close-button')) {
     return true;
   }
 
   return hasChatCloseLabel(element);
 }
 
-/** @param {Element} element @returns {Element|null} */
-function findChatControlContainer(element) {
-  let current = element;
-
-  while (current) {
-    if (current.id === 'show-hide-button' || current.id === 'close-button') {
-      return current;
-    }
-
-    const parent = current.parentElement;
-
-    if (!parent) {
-      break;
-    }
-
-    current = parent;
-  }
-
-  return null;
-}
-
 /** @param {Element} element @returns {boolean} */
 function isChatControlLike(element) {
-  const tagName = element.tagName.toLowerCase();
-  const role = element.getAttribute('role')?.toLowerCase();
-
-  return (
-    tagName === 'button' ||
-    role === 'button' ||
-    tagName === 'tp-yt-paper-button' ||
-    tagName === 'yt-button-shape' ||
-    element.id === 'button' ||
-    Boolean(findChatControlContainer(element))
+  return Boolean(
+    element.matches(CHAT_TEXT_SELECTORS.join(', ')) ||
+    element.closest('#show-hide-button, #close-button')
   );
 }
 
 function getLiveChatFrameDocument() {
-  const chatFrame = document.querySelector('ytd-live-chat-frame#chat, ytd-live-chat-frame');
-  const iframe = chatFrame ? deepQuerySelector(chatFrame, 'iframe') : null;
+  const iframe = getLiveChatFrameIframe();
 
-  if (!isIframeElement(iframe)) {
+  if (!iframe) {
     return null;
   }
 
