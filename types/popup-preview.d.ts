@@ -5,6 +5,7 @@ type TransferSettings = Record<string, boolean | string | string[]>;
 interface Window {
   setPreviewPage?: (page: string) => void;
   YT_PREVIEW?: string;
+  YT_PREVIEW_PARTS?: { icon: (d: string, size?: number) => string; I: Record<string, string> };
   YT_EXTRAS_PREVIEW?: { home: string; watch: string; player: string };
   showExtrasPreview?: (key: string | null) => void;
   updateExtrasPreview?: (settings: import('../popup/popup.js').PopupSettings) => void;

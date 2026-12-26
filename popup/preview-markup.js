@@ -15,7 +15,6 @@
     dislike: 'M17 13V4h3v9zM17 13l-4 7a2 2 0 0 1-2-2v-4H5a2 2 0 0 1-2-2l2-7a2 2 0 0 1 2-1h10',
     comment: 'M4 4h16v12H8l-4 4zM8 9h8M8 12h5',
     share: 'M14 5l6 6-6 6M20 11H9a5 5 0 0 0-5 5v3',
-    save: 'M6 4h12v17l-6-4-6 4z',
     play: 'M8 5v14l11-7z',
     next: 'M6 6l9 6-9 6zM17 6v12',
     volume: 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6',
@@ -50,6 +49,8 @@
 
   const CHAT = [['#ffdaae', 'lena', 'this view though 😮'], ['#85c1ff', 'okafor', 'watching from Lagos, hello all'], ['#b7f3c4', 'mira', 'the water is so still'], ['#f6a5b9', 'ash', 'perfect for studying']]
     .map(([color, name, text]) => `<p><i class="yt-av" style="background:${color}"></i><b style="color:${color}">${name}</b> ${text}</p>`).join('');
+
+  window.YT_PREVIEW_PARTS = { icon, I };
 
   window.YT_PREVIEW = `<div class="yt" role="img" aria-label="Sample YouTube watch page">
   <div class="yt-page">
