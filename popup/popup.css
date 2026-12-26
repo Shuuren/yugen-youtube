@@ -201,16 +201,12 @@ h1 {
   mask-image: linear-gradient(#0000, #000 10px, #000 calc(100% - 8px), #0000);
 }
 
-.group,
-fieldset {
+.group {
+  display: grid;
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
-}
-
-.group {
-  display: grid;
 }
 
 legend {
@@ -277,20 +273,25 @@ small {
   font-size: 12px;
 }
 
-.ico {
+.ico,
+.icon-button {
   display: grid;
   flex: none;
   place-items: center;
   width: 28px;
   height: 28px;
   border-radius: 8px;
+}
+
+.ico {
   background: var(--tile);
   color: var(--glyph);
 }
 
 .ico svg,
 .chev,
-.back svg {
+.back svg,
+.icon-button svg {
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
@@ -345,12 +346,19 @@ small {
 @media (hover: hover) and (pointer: fine) {
   button.row.nav:hover,
   .split:has(.nav-hit:hover),
-  .option:hover {
+  .option:hover,
+  .row.action:hover {
     background-color: var(--hover);
+  }
+
+  .legend-action:hover {
+    text-decoration: underline;
+    text-underline-offset: 2px;
   }
 }
 
-/* Switch: track 44 x 26, thumb travels 18px. */
+/* Switch: track 44 x 26, thumb travels 18px.
+   Off: a plain recessed track. The old 1.5px ring read as a focus ring. */
 input[type="checkbox"] {
   position: relative;
   flex: 0 0 auto;
@@ -359,7 +367,7 @@ input[type="checkbox"] {
   margin: 0;
   appearance: none;
   border-radius: var(--r-pill);
-  background: var(--border-strong);
+  background: light-dark(var(--border-strong), #34343e);
   cursor: pointer;
   transition: background-color var(--switch);
 }
@@ -372,18 +380,9 @@ input[type="checkbox"]::after {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: var(--surface-raised);
+  background: light-dark(var(--surface-raised), #bdbac6);
   box-shadow: 0 1px 3px #18193940;
   transition: transform var(--switch), background-color var(--switch);
-}
-
-/* Off: a plain recessed track. The old 1.5px ring read as a focus ring. */
-input[type="checkbox"]:not(:checked) {
-  background: light-dark(var(--border-strong), #34343e);
-}
-
-input[type="checkbox"]:not(:checked)::after {
-  background: light-dark(var(--surface-raised), #bdbac6);
 }
 
 input[type="checkbox"]:checked {
@@ -518,10 +517,6 @@ h2 {
   letter-spacing: -0.01em;
 }
 
-.detail .layout-preview {
-  margin: 0;
-}
-
 .page {
   display: grid;
   gap: 0;
@@ -533,12 +528,6 @@ h2 {
 
 .row.static {
   cursor: default;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .row.action:hover {
-    background-color: var(--hover);
-  }
 }
 
 .row.action:disabled {
@@ -631,8 +620,6 @@ h2 {
   font-weight: 500;
   line-height: 1.35;
   box-shadow: 0 6px 20px #0000003d;
-
-  &[hidden] { display: none; }
 }
 
 /* A plain note under a page's last group. */
@@ -693,17 +680,6 @@ fieldset:disabled .picks {
   font: inherit;
   font-weight: 500;
   cursor: pointer;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .legend-action:hover {
-    text-decoration: underline;
-    text-underline-offset: 2px;
-  }
-}
-
-.legend-action[hidden] {
-  display: none;
 }
 
 /* A second, quieter line under a row subtitle. */
@@ -794,14 +770,8 @@ kbd {
 }
 
 .icon-button {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 28px;
-  height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
   background: var(--surface-sunken);
   color: var(--content-secondary);
   cursor: pointer;
@@ -810,11 +780,7 @@ kbd {
 .icon-button svg {
   width: 14px;
   height: 14px;
-  fill: none;
-  stroke: currentColor;
   stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 /* Page health: one line per YouTube part Zen relies on. */

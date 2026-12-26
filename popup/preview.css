@@ -1,6 +1,5 @@
 .layout-preview {
   --preview-radius: 10px;
-  margin-bottom: 10px;
   padding: 6px;
   border-radius: var(--r-md);
   background: var(--surface-raised);
@@ -186,10 +185,9 @@
 
 /* Animations page: names the part playing. */
 .demo-caption { position: absolute; left: 8px; bottom: 8px; z-index: 2; padding: 3px 8px; border-radius: 999px; background: #000b; color: #fff; font: 600 11px/1.4 -apple-system, BlinkMacSystemFont, sans-serif; pointer-events: none; }
-.yt-back { z-index: 4; transition: none; }
 /* Back to video folds like returns.css: Alcove-fitted 400 ms clip, words
    fade in 150 ms ahead of the shape. --to-center is measured in JS. */
-.yt-back { --pill-move: 400ms linear(0, 0.0233, 0.0803, 0.1558, 0.2397, 0.3253, 0.4082, 0.4858, 0.5567, 0.6204, 0.6768, 0.7261, 0.7689, 0.8058, 0.8373, 0.8641, 0.8868, 0.9059, 0.922, 0.9355, 0.9467, 0.9561, 0.9638, 0.9703, 0.9756, 0.98, 0.9836, 0.9866, 0.989, 0.9911, 1); clip-path: inset(0 round 18px); transition: clip-path var(--pill-move); }
+.yt-back { z-index: 4; --pill-move: 400ms linear(0, 0.0233, 0.0803, 0.1558, 0.2397, 0.3253, 0.4082, 0.4858, 0.5567, 0.6204, 0.6768, 0.7261, 0.7689, 0.8058, 0.8373, 0.8641, 0.8868, 0.9059, 0.922, 0.9355, 0.9467, 0.9561, 0.9638, 0.9703, 0.9756, 0.98, 0.9836, 0.9866, 0.989, 0.9911, 1); clip-path: inset(0 round 18px); transition: clip-path var(--pill-move); }
 .yt-back svg { flex: none; transition: transform var(--pill-move); }
 .yt-back b { font-weight: 500; transition: opacity 150ms ease, translate var(--pill-move); }
 .yt-back.compact { clip-path: inset(0 calc(50% - 18px) round 18px); }
