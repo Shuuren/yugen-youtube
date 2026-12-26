@@ -6,7 +6,6 @@
   --lit: rgb(246 237 227 / 86%);
   cursor: pointer;
 }
-.x-stage .yt { position: absolute; }
 .x-watch { width: 1080px; }
 .x-yt small { font-size: 14px; line-height: 20px; }
 
@@ -69,7 +68,6 @@
 .x-cols { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; padding: 24px 24px 0; }
 .x-player { position: relative; aspect-ratio: 16 / 9; margin-bottom: 12px; border-radius: 12px; background: #000 url(assets/frame.jpg) center / cover; overflow: hidden; }
 .x-primary h3 { margin: 0 0 12px; font-size: 20px; line-height: 28px; font-weight: 700; }
-.x-primary .yt-desc { margin-bottom: 24px; }
 .x-more { font-weight: 500; }
 .x-merch { margin-bottom: 24px; padding: 16px; border: 1px solid #3f3f3f; border-radius: 12px; }
 .x-merch header { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; font-size: 16px; }
@@ -78,7 +76,6 @@
 .x-product span { display: block; aspect-ratio: 1; margin-bottom: 8px; border-radius: 8px; background: center / cover; }
 .x-product small:nth-of-type(1) { color: #f1f1f1; }
 .x-add { display: flex; align-items: center; gap: 16px; margin-bottom: 28px; color: #aaa; }
-.x-add .yt-av { width: 40px; height: 40px; }
 .x-add span { flex: 1; padding-bottom: 4px; border-bottom: 1px solid #3f3f3f; }
 .x-secondary .x-chips { height: 32px; margin-bottom: 12px; }
 .x-mix .yt-thumb { margin-top: 6px; box-shadow: 0 -3px 0 -1px #606060, 0 -6px 0 -2px #3a3a3a; }
