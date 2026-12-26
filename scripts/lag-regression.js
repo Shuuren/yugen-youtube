@@ -745,6 +745,7 @@ async function createHarness(initialSettings = {}, shouldRejectGet = false, befo
   const windowListeners = new Map();
   const storage = createStorage(initialSettings, shouldRejectGet);
   let animationFrameRequests = 0;
+  let frameDelay = 0;
   let scrollYValue = 0;
   let scrollYReadLog = null;
   let computedStyleCalls = 0;
@@ -795,7 +796,7 @@ async function createHarness(initialSettings = {}, shouldRejectGet = false, befo
     requestAnimationFrame: (callback) => {
       animationFrameRequests += 1;
 
-      return clock.setTimeout(() => callback(clock.now), document.documentElement.classList.contains('ytzt-sliding-header') ? 16 : 0);
+      return clock.setTimeout(() => callback(clock.now), document.documentElement.classList.contains('ytzt-sliding-header') ? 16 : frameDelay);
     },
     cancelAnimationFrame: (id) => {
       clock.clearTimeout(id);
@@ -839,6 +840,8 @@ async function createHarness(initialSettings = {}, shouldRejectGet = false, befo
     storage,
     motion,
     setWidth(width) { sandbox.innerWidth = width; },
+    // How long a busy page holds its next frame back.
+    setFrameDelay(milliseconds) { frameDelay = milliseconds; },
     windowListeners,
     get pageScrollY() { return scrollYValue; },
     setPageScroll(top) { scrollYValue = top; },
@@ -1080,10 +1083,12 @@ async function testDelayedTheaterStart() {
       flexy.setAttribute('theater', '');
     }
 
-    await harness.settle(3000);
+    await harness.settle(8000);
+    assert(outcome !== 'unavailable' || clicks > 15, 'theater was given up while YouTube\'s button did not listen yet');
+    await harness.settle(4000);
     harness.dispatch('yt-page-data-updated');
-    await harness.settle(3000);
-    assert(clicks === ({ delayed: 2, unavailable: 3, manual: 1, answered: 1 })[outcome], 'unexpected theater retries after ' + outcome);
+    await harness.settle(4000);
+    assert(clicks === ({ delayed: 2, unavailable: 20, manual: 1, answered: 1 })[outcome], 'unexpected theater retries after ' + outcome);
     assert(!hasClass(harness, 'ytzt-watch-page'), 'native startup used Zen sizing');
   }
 
@@ -4158,6 +4163,41 @@ async function testModePaths() {
   assert(transitions.length === count, 'a popup change that keeps the mode ran a transition');
 }
 
+// A loading page is busy for half a second right after it puts the player in
+// place. Theater is asked for before that, and before the first picture of the
+// page there is no view to glide from.
+async function testTheaterBeforeThePageIsDrawn() {
+  const harness = await createHarness({ startupMode: 'theater', theaterOnLoad: false, hideLiveChat: false });
+  installViewTransitions(harness);
+  harness.setFrameDelay(500);
+  const { flexy } = appendPanelSurface(harness);
+  flexy.removeAttribute('theater');
+  const player = harness.document.createElement('div');
+  player.id = 'movie_player';
+  const size = harness.document.createElement('button');
+  size.className = 'ytp-size-button';
+  /** @type {string[]} */
+  const ways = [];
+  size.addEventListener('click', () => {
+    harness.dispatch('click', { target: size, isTrusted: false });
+    ways.push(youtubeTransition(harness, () => flexy.setAttribute('theater', '')).way);
+  });
+  player.append(size);
+  flexy.append(player);
+  await harness.settle(50);
+  assert(ways.length === 1, 'theater waited for the next frame of a busy page');
+  assert(ways[0] === 'in place', 'theater glided in on a page nobody had seen: ' + ways[0]);
+
+  // Once the page was drawn, the same request is a change of view.
+  harness.setFrameDelay(0);
+  await harness.settle(3000);
+  flexy.removeAttribute('theater');
+  harness.location.href = 'https://www.youtube.com/watch?v=next-seen-video';
+  harness.dispatch('yt-navigate-finish');
+  await harness.settle(200);
+  assert(ways.length === 2 && ways[1] === 'hosted', 'theater on a drawn page did not run as the mode change: ' + ways[1]);
+}
+
 // Entering Yūgen mode from YouTube's default view asks for theater. YouTube's
 // re-layout would stall the player's glide, so it waits for the change to end.
 async function testDeferredTheater() {
@@ -4578,6 +4618,7 @@ async function main() {
   await testNativeTheaterKey();
   await testModePaths();
   await testDeferredTheater();
+  await testTheaterBeforeThePageIsDrawn();
   await testTheaterCookie();
   await testManualTheaterCookie();
   await testEscapeSteps();

@@ -198,7 +198,7 @@ const panelMotion = window.createPanelMotion(scheduleNativeResize);
 
 const theaterCookie = window.createTheaterCookie();
 
-const modeMotion = window.createModeMotion(() => settings.animations && settings.animateModes, () => zenEnabled);
+const modeMotion = window.createModeMotion(() => settings.animations && settings.animateModes, () => zenEnabled || startsUnseen());
 
 /** @type {HTMLElement|null} */
 let searchOrigin = null;
@@ -224,6 +224,8 @@ let theaterAttempts = 0;
 let theaterClickAnswered = false;
 
 let theaterWaits = 0;
+
+const MAX_THEATER_PRESSES = 20;
 
 // Theater on this page came from Yūgen, not from the viewer.
 let theaterByYugen = false;
@@ -511,8 +513,16 @@ function returnsActive() {
 /** @type {Element|null} */
 let theaterHost = null;
 
+// The page was drawn with that host in it.
+let theaterHostSeen = false;
+
 /** @type {MutationObserver|null} */
 let theaterObserver = null;
+
+// Theater asked for before the viewer saw the page: there is no view to move from.
+function startsUnseen() {
+  return theaterAttempts > 0 && !theaterHostSeen;
+}
 
 // Theater is YouTube's own, so it comes and goes without Yūgen mode.
 /** @param {boolean} watchPage */
@@ -523,6 +533,11 @@ function syncTheaterView(watchPage) {
     theaterObserver?.disconnect();
     theaterObserver = null;
     theaterHost = host;
+    theaterHostSeen = false;
+    // The second frame starts once the first was drawn.
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+      if (theaterHost === host) theaterHostSeen = true;
+    }));
 
     if (host) {
       theaterObserver = new MutationObserver((records) => {
@@ -789,6 +804,14 @@ function scheduleApply(delay = 120) {
   const timer = window.setTimeout(() => {
     applyTimers.delete(timerKey);
     applyZen();
+
+    // A loading page holds its next frame back for half a second. Ask for
+    // theater now, so the page's first picture already has it.
+    if (theaterFrame && !zenEnabled) {
+      window.cancelAnimationFrame(theaterFrame);
+      theaterFrame = 0;
+      forceNativeTheater();
+    }
   }, delay);
 
   applyTimers.set(timerKey, timer);
@@ -998,7 +1021,8 @@ function forceNativeTheater() {
     return;
   }
 
-  if (theaterAttempts >= 3) return;
+  // YouTube's button can be there for seconds before it listens.
+  if (theaterAttempts >= MAX_THEATER_PRESSES) return;
 
   const button = watchFlexy.querySelector('.ytp-size-button');
 

@@ -24,8 +24,8 @@ const MODE_PARTS = [
   ['ytd-masthead', 'masthead']
 ];
 
-/** @param {() => boolean} enabled @param {() => boolean} inYugen */
-window.createModeMotion = function createModeMotion(enabled, inYugen) {
+/** @param {() => boolean} enabled @param {() => boolean} unseen */
+window.createModeMotion = function createModeMotion(enabled, unseen) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const picture = window.createModePicture();
 
@@ -156,12 +156,12 @@ window.createModeMotion = function createModeMotion(enabled, inYugen) {
     clean();
   }
 
-  // YouTube asks before each of its transitions (page-transitions.js). Under
-  // Yūgen mode, where theater is laid out of sight, its update applies in
+  // YouTube asks before each of its transitions (page-transitions.js). Out of
+  // sight, under Yūgen mode or before the page is drawn, its update applies in
   // place. Otherwise, animated, it runs as a mode change and replaces any
   // change still running; YouTube's own start skips a hosted one.
   document.addEventListener('ytzt-mode-request', (event) => {
-    if (inYugen() && !deferred) {
+    if (unseen() && !deferred) {
       event.preventDefault();
       runDeferred();
 
