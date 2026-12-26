@@ -495,11 +495,7 @@ function bindEvents() {
 
     if (changes.hideLiveChat) {
       resetStartupChat();
-      chatClickCount = 0;
-      chatLookupAttemptCount = 0;
-      liveChatLookupRestartCount = 0;
-      liveChatCloseResolved = false;
-      liveChatOpenObserved = false;
+      resetLiveChatRetryLifecycle();
       detachLiveChatObserver();
     }
 
@@ -855,12 +851,7 @@ function applyZen() {
   if (!active) {
     window.cancelAnimationFrame(theaterFrame);
     theaterFrame = 0;
-    chatClickCount = 0;
-    chatLookupAttemptCount = 0;
-    liveChatLookupRestartCount = 0;
-    liveChatCloseResolved = false;
-    liveChatOpenObserved = false;
-    liveChatHideClickPending = false;
+    resetLiveChatRetryLifecycle();
     detachLiveChatObserver();
     clearHeaderReveal();
 
@@ -1266,12 +1257,7 @@ function resetWatchSurfaceState() {
   pendingPlaylist = null;
   playlistDocked = false;
   resetStartupChat();
-  liveChatOpenObserved = false;
-  chatClickCount = 0;
-  chatLookupAttemptCount = 0;
-  liveChatLookupRestartCount = 0;
-  liveChatCloseResolved = false;
-  liveChatHideClickPending = false;
+  resetLiveChatRetryLifecycle();
   resetTheaterRequest();
   clearHeaderReveal();
 }
@@ -1780,18 +1766,11 @@ function syncLiveChatObserver(shouldObserve) {
   const nextFrame = getLiveChatFrameHost();
 
   if (nextFrame !== liveChatFrame) {
-    clearLiveChatLookupTimer();
     liveChatControlObserver?.disconnect();
     liveChatControlObserver = null;
     liveChatControlObserverRoot = null;
     liveChatFrame = nextFrame;
-    liveChatLifecycleToken += 1;
-    chatClickCount = 0;
-    chatLookupAttemptCount = 0;
-    liveChatLookupRestartCount = 0;
-    liveChatCloseResolved = false;
-    liveChatOpenObserved = false;
-    liveChatHideClickPending = false;
+    resetLiveChatRetryLifecycle();
 
     if (nextFrame) {
       scheduleLiveChatLookup(true);
@@ -1916,19 +1895,21 @@ function handleLiveChatMutations(records) {
       continue;
     }
 
-    if (isLiveChatCollapseMutation(record)) {
-      if (chatStartup === 'viewer') chatStartup = 'handled';
-      resolveCollapsedLiveChat();
+    const target = isElementLike(record.target) ? record.target : record.target.parentElement;
+
+    if (record.type === 'attributes' && record.attributeName === 'collapsed' && target && target === liveChatFrame) {
+      if (target.hasAttribute('collapsed')) {
+        if (chatStartup === 'viewer') chatStartup = 'handled';
+        resolveCollapsedLiveChat();
+      } else {
+        resetLiveChatRetryLifecycle();
+        foundRelevantMutation = true;
+      }
+
       continue;
     }
 
-    if (isLiveChatReopenMutation(record)) {
-      resetLiveChatRetryLifecycle();
-      foundRelevantMutation = true;
-      continue;
-    }
-
-    if (isRelevantLiveChatMutation(record)) {
+    if (isRelevantLiveChatMutation(record, target)) {
       foundRelevantMutation = true;
       break;
     }
@@ -1939,32 +1920,6 @@ function handleLiveChatMutations(records) {
   }
 }
 
-/** @param {MutationRecord} record @returns {boolean} */
-function isLiveChatCollapseMutation(record) {
-  const target = isElementLike(record.target) ? record.target : record.target.parentElement;
-
-  return Boolean(
-    record.type === 'attributes' &&
-    record.attributeName === 'collapsed' &&
-    target &&
-    target === liveChatFrame &&
-    target.hasAttribute('collapsed')
-  );
-}
-
-/** @param {MutationRecord} record @returns {boolean} */
-function isLiveChatReopenMutation(record) {
-  const target = isElementLike(record.target) ? record.target : record.target.parentElement;
-
-  return Boolean(
-    record.type === 'attributes' &&
-    record.attributeName === 'collapsed' &&
-    target &&
-    target === liveChatFrame &&
-    !target.hasAttribute('collapsed')
-  );
-}
-
 /** @param {Node|null} node */
 function isExtensionOwnedNode(node) {
   const element = isElementLike(node) ? node : node?.parentElement;
@@ -1972,9 +1927,8 @@ function isExtensionOwnedNode(node) {
   return Boolean(element?.closest('.ytzt-top-guide'));
 }
 
-/** @param {MutationRecord} record */
-function isRelevantLiveChatMutation(record) {
-  const target = isElementLike(record.target) ? record.target : record.target.parentElement;
+/** @param {MutationRecord} record @param {Element|null} target */
+function isRelevantLiveChatMutation(record, target) {
   const frame = liveChatFrame;
 
   const inFrameDocument = Boolean(
@@ -1982,11 +1936,7 @@ function isRelevantLiveChatMutation(record) {
   );
 
   if (record.type === 'attributes') {
-    return Boolean(
-      target &&
-      ((target === frame && record.attributeName === 'collapsed' && !target.hasAttribute('collapsed')) ||
-        ((frame?.contains(target) || inFrameDocument) && isChatControlArea(target)))
-    );
+    return Boolean(target && (frame?.contains(target) || inFrameDocument) && isChatControlArea(target));
   }
 
   if (record.type !== 'childList') {
@@ -2019,31 +1969,18 @@ function isLiveChatFrameNode(node) {
 function isChatControlArea(element) {
   return Boolean(
     element.closest('#show-hide-button, #close-button') ||
-    (isChatControlLike(element) && (isSemanticChatCloseControl(element) || hasChatCloseLabel(element))) ||
+    (isChatControlLike(element) && (isSemanticChatCloseControl(element) || /(?:hide|close) chat/.test(chatControlLabel(element)))) ||
     element === liveChatFrame
   );
 }
 
-/** @param {Element} element @returns {boolean} */
-function hasChatCloseLabel(element) {
-  const label = [element.getAttribute('aria-label'), element.getAttribute('title'), element.textContent]
+/** @param {Element} element @returns {string} */
+function chatControlLabel(element) {
+  return [element.getAttribute('aria-label'), element.getAttribute('title'), element.textContent]
     .filter(Boolean)
     .join(' ')
     .trim()
     .toLowerCase();
-
-  return label.includes('hide chat') || label.includes('close chat');
-}
-
-/** @param {Element} element */
-function hasChatOpenLabel(element) {
-  const label = [element.getAttribute('aria-label'), element.getAttribute('title'), element.textContent]
-    .filter(Boolean)
-    .join(' ')
-    .trim()
-    .toLowerCase();
-
-  return label.includes('show chat') || label.includes('open chat');
 }
 
 /** @param {unknown} value @returns {value is Element} */
@@ -2244,7 +2181,9 @@ function isSemanticChatCloseControl(element) {
     return false;
   }
 
-  if (hasChatOpenLabel(element)) {
+  const label = chatControlLabel(element);
+
+  if (/(?:show|open) chat/.test(label)) {
     return false;
   }
 
@@ -2252,7 +2191,7 @@ function isSemanticChatCloseControl(element) {
     return true;
   }
 
-  return hasChatCloseLabel(element);
+  return /(?:hide|close) chat/.test(label);
 }
 
 /** @param {Element} element @returns {boolean} */
