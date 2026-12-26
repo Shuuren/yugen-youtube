@@ -1864,7 +1864,7 @@ function getLiveChatFrameHost() {
 /** @returns {HTMLIFrameElement|null} */
 function getLiveChatFrameIframe() {
   const chatFrame = getLiveChatFrameHost();
-  const iframe = chatFrame ? deepQuerySelector(chatFrame, 'iframe') : null;
+  const iframe = chatFrame ? deepFind(chatFrame, 'iframe') : null;
 
   return isIframeElement(iframe) ? iframe : null;
 }
@@ -2136,13 +2136,11 @@ function hideLiveChatByClick() {
 
   chatLookupAttemptCount += 1;
   const chatFrameDocument = getLiveChatFrameDocument();
+  const selectors = [...CHAT_CLOSE_SELECTORS, ...CHAT_TEXT_SELECTORS];
 
   const closeButton =
-    findFirstValid(CHAT_CLOSE_SELECTORS, chatFrame, isUsableChatCloseControl) ||
-    findFirstValid(CHAT_TEXT_SELECTORS, chatFrame, isUsableChatCloseControl) ||
-    (chatFrameDocument &&
-      (findFirstValid(CHAT_CLOSE_SELECTORS, chatFrameDocument, isUsableChatCloseControl) ||
-        findFirstValid(CHAT_TEXT_SELECTORS, chatFrameDocument, isUsableChatCloseControl)));
+    findFirstValid(selectors, chatFrame, isUsableChatCloseControl) ||
+    (chatFrameDocument && findFirstValid(selectors, chatFrameDocument, isUsableChatCloseControl));
 
   if (!isClickableElement(closeButton)) {
     return;
@@ -2229,7 +2227,7 @@ function isIframeElement(value) {
  */
 function findFirstValid(selectors, root, predicate) {
   for (const selector of selectors) {
-    const element = deepQuerySelectorAll(root, selector).find(predicate);
+    const element = deepFind(root, selector, predicate);
 
     if (element) {
       return element;
@@ -2242,23 +2240,20 @@ function findFirstValid(selectors, root, predicate) {
 /**
  * @param {Document|Element|ShadowRoot} root
  * @param {string} selector
+ * @param {(element: Element) => boolean} [predicate]
  * @returns {Element|null}
  */
-function deepQuerySelector(root, selector) {
-  const direct = root.querySelector?.(selector);
+function deepFind(root, selector, predicate) {
+  const direct = predicate
+    ? Array.from(root.querySelectorAll?.(selector) || []).find(predicate)
+    : root.querySelector?.(selector);
 
   if (direct) {
     return direct;
   }
 
-  const nodes = Array.from(root.querySelectorAll?.('*') || []);
-
-  for (const node of nodes) {
-    if (!node.shadowRoot) {
-      continue;
-    }
-
-    const match = deepQuerySelector(node.shadowRoot, selector);
+  for (const node of Array.from(root.querySelectorAll?.('*') || [])) {
+    const match = node.shadowRoot && deepFind(node.shadowRoot, selector, predicate);
 
     if (match) {
       return match;
@@ -2266,26 +2261,6 @@ function deepQuerySelector(root, selector) {
   }
 
   return null;
-}
-
-/**
- * @param {Document|Element|ShadowRoot} root
- * @param {string} selector
- * @returns {Element[]}
- */
-function deepQuerySelectorAll(root, selector) {
-  const matches = Array.from(root.querySelectorAll?.(selector) || []);
-  const descendants = Array.from(root.querySelectorAll?.('*') || []);
-
-  for (const node of descendants) {
-    if (!node.shadowRoot) {
-      continue;
-    }
-
-    matches.push(...deepQuerySelectorAll(node.shadowRoot, selector));
-  }
-
-  return [...new Set(matches)];
 }
 
 /** @param {Element} element */
