@@ -370,12 +370,11 @@ function bindEvents() {
   });
 
   window.addEventListener('keydown', revealForSearch, true);
-  window.addEventListener('keydown', handleShortcut, true);
-  document.addEventListener('keydown', handleShortcut, true);
-  window.addEventListener('keypress', handleShortcut, true);
-  document.addEventListener('keypress', handleShortcut, true);
-  window.addEventListener('keyup', handleShortcut, true);
-  document.addEventListener('keyup', handleShortcut, true);
+
+  for (const type of ['keydown', 'keypress', 'keyup']) {
+    window.addEventListener(type, handleShortcut, true);
+    document.addEventListener(type, handleShortcut, true);
+  }
 
   document.addEventListener('mousemove', handleHeaderPointer, true);
   document.addEventListener('mouseleave', leaveHeader);
@@ -410,7 +409,7 @@ function bindEvents() {
     syncReadingHeader(true, scrollY);
   }, { passive: true });
   document.addEventListener('focusin', (event) => {
-    if (!zenEnabled || !hidesHeader() || !isWatchPage() || document.fullscreenElement ||
+    if (!zenEnabled || !settings.hideHeader || !isWatchPage() || document.fullscreenElement ||
       !(event.target instanceof Element) || !event.target.matches(HEADER_SEARCH)) return;
     // A focused field stays open even when scrolling back to the video.
     const scrollY = Math.max(0, window.scrollY);
@@ -578,10 +577,6 @@ function closeTheaterChat(tries = 30) {
   } else if (tries > 0) {
     theaterChatTimer = window.setTimeout(() => closeTheaterChat(tries - 1), 500);
   }
-}
-
-function hidesHeader() {
-  return settings.hideHeader;
 }
 
 // Layout state for the popup's diagnostics. No address, title, channel or
@@ -816,7 +811,7 @@ function applyZen() {
     return;
   }
 
-  const scrollY = active && hidesHeader() && settings.revealHeaderOnHover ? Math.max(0, window.scrollY) : 0;
+  const scrollY = active && settings.hideHeader && settings.revealHeaderOnHover ? Math.max(0, window.scrollY) : 0;
   syncNativeControlsObserver(active || nativeTheaterRequested);
   const nativeTheater = active && Boolean(nativeControlsRoot || nativePanelsRoot?.querySelector('.ytp-fullscreen-metadata'));
   document.documentElement.classList.toggle('ytzt-native-theater', nativeTheater);
@@ -826,7 +821,7 @@ function applyZen() {
   // Animations is the main switch. Each part can also be turned off on its own.
   document.documentElement.classList.toggle('ytzt-motion-off', active && !settings.animations);
   document.documentElement.classList.toggle('ytzt-header-motion-off', active && !(settings.animations && settings.animateTopBar));
-  document.documentElement.classList.toggle('ytzt-hide-header', active && hidesHeader());
+  document.documentElement.classList.toggle('ytzt-hide-header', active && settings.hideHeader);
   document.documentElement.classList.toggle('ytzt-hide-recommendations', active && settings.hideRecommendations);
 
   syncPlayerPanels(active);
@@ -896,9 +891,7 @@ function handleFullscreenChange() {
   headerMotion.reset();
   syncReadingHeader(false, scrollY);
   watchReturns.fullscreenChange();
-  window.cancelAnimationFrame(nativeResizeFrame);
-  window.clearTimeout(nativeResizeTimer);
-  nativeResizeGeneration += 1;
+  cancelNativeResize();
 
   if (!document.fullscreenElement) {
     applyZen();
@@ -906,13 +899,18 @@ function handleFullscreenChange() {
   }
 }
 
+function cancelNativeResize() {
+  window.cancelAnimationFrame(nativeResizeFrame);
+  window.clearTimeout(nativeResizeTimer);
+
+  return ++nativeResizeGeneration;
+}
+
 function scheduleNativeResize() {
   // Panel changes move Info and Playlist even without a window resize.
   // Drop their old clearance before the next pointer sample.
   cancelHeaderHover();
-  window.cancelAnimationFrame(nativeResizeFrame);
-  window.clearTimeout(nativeResizeTimer);
-  const generation = ++nativeResizeGeneration;
+  const generation = cancelNativeResize();
 
   const notify = () => {
     if (generation === nativeResizeGeneration && isWatchPage() && !document.fullscreenElement) {
@@ -1078,13 +1076,6 @@ function leaveZenMode() {
   if (!settings.autoZen) syncTheaterCookie();
 }
 
-/** @param {HTMLButtonElement} button */
-function appendPanelControl(button) {
-  const parent = document.body || document.documentElement;
-
-  parent.prepend(button);
-}
-
 function hasNativeOverlay() {
   // YouTube caches menus without [hidden]. Only an open overlay owns Escape.
   const overlays = document.querySelectorAll('tp-yt-app-drawer#guide[opened], ytd-menu-popup-renderer, tp-yt-paper-dialog, tp-yt-iron-dropdown, [role="dialog"], [role="menu"], .ytp-settings-shown, .ytp-contextmenu');
@@ -1116,7 +1107,7 @@ function handlePanelEscape(event) {
   }
 
   const search = document.activeElement?.closest(HEADER_SEARCH);
-  const headerOpen = document.documentElement.classList.contains('ytzt-reveal-header') || (hidesHeader() && search);
+  const headerOpen = document.documentElement.classList.contains('ytzt-reveal-header') || (settings.hideHeader && search);
 
   if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
     (shortcutPathHasEditable(event) && !(headerOpen && search)) || hasNativeOverlay()) return;
@@ -1319,7 +1310,7 @@ function leaveHeader() {
 /** @param {KeyboardEvent} event */
 function revealForSearch(event) {
   if (event.key !== '/' || event.defaultPrevented || event.repeat || event.isComposing ||
-    event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || !hidesHeader() ||
+    event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || !settings.hideHeader ||
     !zenEnabled || !isWatchPage() || document.fullscreenElement || shortcutPathHasEditable(event) ||
     hasNativeOverlay()) return;
 
@@ -1442,14 +1433,14 @@ function showHeaderGuide(area) {
 
     if (input instanceof HTMLElement) input.focus({ preventScroll: true });
   });
-  appendPanelControl(headerGuide);
+  (document.body || document.documentElement).prepend(headerGuide);
 }
 
 function finishHeaderHover() {
   const { x, y } = headerHover;
   stopHeaderTimers();
 
-  if (!zenEnabled || !hidesHeader() || !settings.revealHeaderOnHover || !isWatchPage() ||
+  if (!zenEnabled || !settings.hideHeader || !settings.revealHeaderOnHover || !isWatchPage() ||
     document.hidden || document.fullscreenElement || !atWatchTop()) return cancelHeaderHover();
 
   // Check the point underneath the hint without mutating guide styles first,
@@ -1473,7 +1464,7 @@ function finishHeaderHover() {
 
 /** @param {MouseEvent} event @param {Element|null} target */
 function updateHeaderHover(event, target) {
-  if (!hidesHeader()) return;
+  if (!settings.hideHeader) return;
 
   const classes = document.documentElement.classList;
   const { clientX: x, clientY: y } = event;
@@ -2283,9 +2274,7 @@ function handleNavigation() {
 
   if (targetChanged) {
     modeMotion.finish();
-    window.cancelAnimationFrame(nativeResizeFrame);
-    window.clearTimeout(nativeResizeTimer);
-    nativeResizeGeneration += 1;
+    cancelNativeResize();
     // A temporary queue has no list= on the watch URL. Its native links
     // still identify the destination, including next/previous navigation.
     const list = playlistDocked ? nativePanelsRoot?.querySelector(PLAYLIST_PANEL) : null;
