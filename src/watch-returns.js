@@ -113,15 +113,6 @@ window.createWatchReturns = function createWatchReturns(watch) {
       return new URLSearchParams(location.search).get('v') || location.pathname;
     }
 
-    // The next introduction for this video, or none: once per video, and
-    // none after the last step. Leaving before the label folds does not
-    // spend it, so an interrupted introduction plays again.
-    function nextIntro() {
-      if (introduced.has(currentVideo()) || returnIntrosSeen >= RETURN_INTRO_LIMIT) return false;
-
-      return true;
-    }
-
     /** @param {string} video */
     function introDone(video) {
       if (introduced.has(video)) return;
@@ -141,17 +132,18 @@ window.createWatchReturns = function createWatchReturns(watch) {
       if (!pill?.isConnected) pill = createPill();
 
       // Settle the shape while still hidden, so a return never replays a fold.
+      // Once per video, up to the limit; leaving before the fold doesn't spend it.
       if (first) {
         offered = true;
         revealedAt = window.scrollY;
-        const intro = nextIntro();
+        const video = currentVideo();
+        const intro = !introduced.has(video) && returnIntrosSeen < RETURN_INTRO_LIMIT;
         window.clearTimeout(introTimer);
         introTimer = 0;
         pill.classList.toggle('ytzt-compact', !intro);
 
         if (intro) {
           const shown = pill;
-          const video = currentVideo();
           introTimer = window.setTimeout(() => {
             introTimer = 0;
             shown.classList.add('ytzt-compact');
