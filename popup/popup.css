@@ -416,63 +416,6 @@ input[type="checkbox"]:checked::after {
   outline-offset: -2px;
 }
 
-/* Stacked row: a title above an equal-width segmented control. */
-.row.stack {
-  display: grid;
-  gap: 8px;
-  cursor: default;
-}
-
-.choices {
-  display: flex;
-  padding: 2px;
-  border-radius: var(--r-sm);
-  background: var(--surface-sunken);
-  box-shadow: inset 0 0 0 1px var(--border-default);
-}
-
-/* Equal-width cells so the weight change never shifts text. */
-.choices label {
-  position: relative;
-  display: flex;
-  flex: 1 1 0;
-  min-width: 0;
-  cursor: pointer;
-}
-
-.choices span {
-  display: grid;
-  flex: 1;
-  place-items: center;
-  min-height: 30px;
-  border-radius: 8px;
-  color: var(--content-secondary);
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.choices input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: inherit;
-}
-
-.choices input:checked + span {
-  background: var(--surface-raised);
-  color: var(--content-primary);
-  font-weight: 600;
-  box-shadow: 0 1px 2px #18193924, 0 0 0 1px light-dark(#0000, #ffffff12);
-}
-
-.choices input:focus-visible + span {
-  outline: 2px solid var(--focus);
-  outline-offset: -1px;
-}
-
 /* Start in: picture cards. */
 .picks {
   display: grid;
@@ -725,12 +668,11 @@ input:disabled {
 }
 
 .row:has(> input:disabled) > input,
-fieldset:disabled :is(.choices, .picks) {
+fieldset:disabled .picks {
   opacity: .45;
 }
 
-.row:has(> input:disabled) > .text,
-fieldset:disabled .row-title {
+.row:has(> input:disabled) > .text {
   opacity: .55;
 }
 
