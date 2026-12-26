@@ -62,12 +62,7 @@ window.renderPreviewScene = renderPreviewScene;
 for (const card of document.querySelectorAll('.yt-mini')) {
   if (!(card instanceof HTMLElement) || !window.YT_PREVIEW) continue;
   card.innerHTML = window.YT_PREVIEW;
+  fitPreview(card);
 
-  const fit = () => {
-    if (card.clientWidth) card.style.setProperty('--k', String(card.clientWidth / PREVIEW_WIDTH));
-  };
-
-  fit();
-
-  if (globalThis.ResizeObserver) new ResizeObserver(fit).observe(card);
+  if (globalThis.ResizeObserver) new ResizeObserver(() => fitPreview(card)).observe(card);
 }
