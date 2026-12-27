@@ -2,7 +2,7 @@
 
 **A calmer YouTube.** Watch videos in theater mode without distractions.
 
-![The usual YouTube page. T is pressed and the video takes over the window. T is pressed again and the page comes back.](docs/images/yugen.webp)
+![The usual YouTube page. Shift and T are pressed and the video takes over the window. They are pressed again and the page comes back.](docs/images/yugen.webp)
 
 ## Go further with Yūgen
 
