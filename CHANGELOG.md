@@ -1,6 +1,6 @@
 # Changelog
 
-## Next
+## 1.1.0, December 27, 2026
 
 - **Decide as you browse.** Yūgen asks about things where they are, once, and either answer is the end of it. You don't have to go through the settings.
   - Use YouTube's own way to remove the end screen, the next video, Shorts, shopping, an info card or a Mix, and Yūgen asks if it should always do that.
