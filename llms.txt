@@ -20,7 +20,7 @@ fi
 It prints one line:
 
 - `STORE <address>`: open the address in the user's browser. They press **Add to Chrome**.
-- `FOLDER <path>`: Yūgen is not in the store yet. Ask the user to open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and select that folder. It has to stay there.
+- `FOLDER <path>`: Ask the user to open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and select that folder. It has to stay there.
 
 The last step belongs to the user: Chrome 137 and later has no command that adds an extension. Don't judge by the store page itself, which answers 200 for extensions that don't exist.
 

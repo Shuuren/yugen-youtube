@@ -25,7 +25,9 @@ The [guide](docs/guide.md) shows each one, and the keys.
 
 ## Install
 
-The Chrome Web Store listing is in review. Until it opens, add Yūgen by hand:
+[Open Yūgen in the Chrome Web Store](https://chromewebstore.google.com/detail/jnfnnddipepgaibffglckakaifklfcpc) and choose **Add to Chrome**.
+
+Or add Yūgen by hand:
 
 1. Download [yugen.zip](https://github.com/Shuuren/yugen-youtube/releases/latest/download/yugen.zip) and unzip it where you plan to keep it.
 2. Open `chrome://extensions` and turn on **Developer mode**.
