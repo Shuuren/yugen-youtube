@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1, December 31, 2026
+
+- Comments, chapters, live chat and playlists slide in and out beside the video at one steady speed.
+
 ## 1.1.0, December 27, 2026
 
 - **Decide as you browse.** Yūgen asks about things where they are, once, and either answer is the end of it. You don't have to go through the settings.

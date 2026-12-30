@@ -89,6 +89,10 @@ function panelReady(node) {
     Boolean(node.querySelector('ytd-comment-thread-renderer, ytd-comment-view-model'));
 }
 
+// Opening and closing, measured frame by frame on TikTok's comments: one speed
+// from start to end, the same both ways.
+const SLIDE = { duration: 300, easing: 'linear' };
+
 /** @param {() => void} resizePlayer */
 window.createPanelMotion = function createPanelMotion(resizePlayer) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -187,11 +191,9 @@ window.createPanelMotion = function createPanelMotion(resizePlayer) {
     const dy = stacked ? delta : 0;
     const travel = previous ? 1 : Math.abs(to - from);
     const swap = Boolean(back && !slices && from === 1 && to === 1);
-    // Smooth slide only. Quick slide was retired on 2026-12-17.
-    const duration = Math.max(65, travel * (to ? 290 : 270));
-    const easing = 'cubic-bezier(.28,.08,.35,1)';
+    const duration = Math.max(65, travel * SLIDE.duration);
     /** @type {KeyframeAnimationOptions} */
-    const timing = { id: 'ytzt-panel', duration, easing, fill: 'both' };
+    const timing = { id: 'ytzt-panel', duration, easing: SLIDE.easing, fill: 'both' };
     /** @type {Animation[]} */
     const effects = [];
 

@@ -1582,7 +1582,7 @@ async function testNativePlaylist() {
   await harness.settle();
   assert(open.defaultPrevented && hasClass(harness, 'ytzt-playlist-open'), 'first click collapsed already-expanded page list');
   assert(button.getAttribute('aria-pressed') === 'true', 'the playlist button showed no on-state while its list was docked');
-  assert(playlist.lastAnimation?.options.duration === 290 && player.hasAttribute('data-ytzt-moving'), 'native queue did not slide with the player');
+  assert(playlist.lastAnimation?.options.duration === 300 && player.hasAttribute('data-ytzt-moving'), 'native queue did not slide with the player');
   await harness.settle(310);
   assert(!player.hasAttribute('data-ytzt-moving') && items.scrollTop === 389, 'opening the queue lost its position');
 
@@ -1666,8 +1666,8 @@ async function testNativePlaylist() {
   button.focusVisible = false;
   harness.dispatch('blur');
   assert(harness.document.activeElement === player, 'a clicked playlist button kept focus, so its tooltip returned with the window');
-  assert(playlist.hasAttribute('data-ytzt-leaving') && playlist.lastAnimation.options.duration === 270, 'Escape snapped the queue shut');
-  await harness.settle(275);
+  assert(playlist.hasAttribute('data-ytzt-leaving') && playlist.lastAnimation.options.duration === 300, 'Escape snapped the queue shut');
+  await harness.settle(305);
   assert(!playlist.hasAttribute('data-ytzt-leaving') && items.scrollTop === 389, 'Escape lost the native queue position');
 
   harness.storage.emit({ playlistLocation: { newValue: 'page' } });
@@ -2969,18 +2969,18 @@ async function testPanelMotion() {
   assert(!panel.lastAnimation && !moving(), 'automatic mount or startup close animated');
   await change(true);
   const entrance = panel.lastAnimation;
-  assert(entrance?.options.duration === 290 && moving(), 'pointer did not move the player and panel together');
+  assert(entrance?.options.duration === 300 && entrance.options.easing === 'linear' && moving(), 'pointer did not move the player and panel together');
   assert(video.lastAnimation.keyframes[0].transform.startsWith('translate(180px, 0px) scale(1.333'), 'wide picture did not preserve its aspect ratio');
   assert(light.lastAnimation.keyframes[0].transform.startsWith('translate(180px, 0px) scale(1.333'), 'ambient lighting snapped to the final width');
   const stale = entrance.onfinish;
-  clock.advance(145);
+  clock.advance(150);
   await change(false);
   assert(entrance.canceled && leaving() && moving(), 'reversal did not reuse the closing renderer');
-  assert(panel.lastAnimation.options.duration === 135 && panel.lastAnimation.keyframes[0].transform === 'translateX(180.5px)', 'reversal restarted from an endpoint');
+  assert(panel.lastAnimation.options.duration === 150 && panel.lastAnimation.keyframes[0].transform === 'translateX(180.5px)', 'reversal restarted from an endpoint');
   assert(panel.lastAnimation.keyframes[0].opacity === 1, 'the opaque panel flashed translucent at reversal');
   stale();
   assert(moving() && leaving(), 'stale completion canceled the newer slide');
-  clock.advance(140);
+  clock.advance(150);
   assert(!leaving() && !moving() && video.lastAnimation.canceled, 'exit left a player or panel override');
   // Quick slide is retired. A saved 'quick' still plays Smooth.
   storage.emit({ panelMotion: { newValue: 'quick' } });
@@ -2988,7 +2988,7 @@ async function testPanelMotion() {
   video.videoWidth = 720;
   video.videoHeight = 1280;
   await change(true);
-  assert(panel.lastAnimation.options.duration === 290 && panel.lastAnimation.keyframes[0].opacity === undefined, 'a saved Quick slide changed the Smooth slide');
+  assert(panel.lastAnimation.options.duration === 300 && panel.lastAnimation.keyframes[0].opacity === undefined, 'a saved Quick slide changed the Smooth slide');
   assert(video.lastAnimation.keyframes[0].transform.endsWith('scale(1)'), 'portrait video stretched');
   storage.emit({ animations: { newValue: false } });
   await harness.settle();
@@ -3020,9 +3020,9 @@ async function testPanelMotion() {
   assert(escape().defaultPrevented && document.activeElement === player, 'Escape did not restore focus before the slide');
   await harness.settle();
   const exit = panel.lastAnimation;
-  assert(leaving() && moving() && exit.options.duration === 270, 'Escape did not use the Smooth exit');
+  assert(leaving() && moving() && exit.options.duration === 300, 'Escape did not use the Smooth exit');
   harness.dispatch('keydown', { key: 'Escape', code: 'Escape', repeat: true });
-  clock.advance(271);
+  clock.advance(301);
   assert(!leaving() && !moving() && exit.canceled, 'Escape left a stale motion layer');
   await change(true, false);
   await change(false, false);
@@ -3030,10 +3030,10 @@ async function testPanelMotion() {
   flexy.setAttribute('is-single-column', '');
   await change(true);
   assert(panel.lastAnimation.keyframes[0].transform === 'translateY(451px)', 'single-column layout slid in horizontally');
-  clock.advance(145);
+  clock.advance(150);
   escape();
   await harness.settle();
-  assert(leaving() && panel.lastAnimation.options.duration === 135 && panel.lastAnimation.keyframes[0].transform === 'translateY(225.5px)', 'Escape restarted a partial drawer at full size');
+  assert(leaving() && panel.lastAnimation.options.duration === 150 && panel.lastAnimation.keyframes[0].transform === 'translateY(225.5px)', 'Escape restarted a partial drawer at full size');
   harness.dispatch('resize', { isTrusted: true });
   assert(!moving() && !leaving() && panel.lastAnimation.canceled, 'trusted resize kept outdated transforms');
 }
@@ -3070,7 +3070,7 @@ async function testPanelReplacement() {
     showComments();
     await harness.settle();
     // A saved 'quick' from before the retirement plays Smooth too.
-    const duration = 290;
+    const duration = 300;
     // Switching overlaps the panels ("Side + overlap"): the old one leaves in
     // 220 ms while the new one arrives in 300 ms, 60 ms later. In fake time
     // the delay is ignored, so 300 ms covers both.
@@ -3150,7 +3150,7 @@ async function testPanelReplacement() {
     clock.advance(66);
     const escape = harness.dispatch('keydown', { key: 'Escape', code: 'Escape', target: trigger });
     await harness.settle();
-    const exit = 270;
+    const exit = 300;
     assert(escape.defaultPrevented && comments.lastAnimation.options.duration === exit &&
       playlist.lastAnimation.options.duration === exit, 'Escape snapped midway through a panel switch');
     assert(comments.lastAnimation.keyframes[1].translate === '361px 0' &&
@@ -3262,7 +3262,7 @@ async function testChatMotion() {
   flexy.setAttribute('live-chat-present-and-expanded', '');
   await harness.settle();
   assert(clickClose() && chat.hasAttribute('data-ytzt-leaving'), 'the native chat frame disappeared before its slide');
-  clock.advance(269);
+  clock.advance(299);
   assert(!clicks, 'the iframe navigated during its slide');
   clock.advance(1);
   await harness.settle();
@@ -3275,7 +3275,7 @@ async function testChatMotion() {
   const exit = chat.lastAnimation;
   escape();
   assert(chat.lastAnimation === exit && clicks === 1, 'second Escape restarted the chat exit');
-  clock.advance(180);
+  clock.advance(210);
   await harness.settle();
   assert(clicks === 2 && !chat.hasAttribute('data-ytzt-leaving'), 'Escape did not commit exactly one native chat close');
   flexy.setAttribute('live-chat-present-and-expanded', '');
@@ -3293,7 +3293,7 @@ async function testChatMotion() {
   const leaving = chat.lastAnimation;
   await harness.settle(40);
   assert(resizes === 1 && clicks === 2, 'the timeline kept the narrow width until the native chat close');
-  await harness.settle(230);
+  await harness.settle(260);
   assert(clicks === 3 && waiting() && !player.hasAttribute('data-ytzt-moving'), 'chat snapped back before YouTube confirmed the close');
   assert(clickClose() && escape().defaultPrevented, 'a repeated close reached YouTube while chat was closing');
   await harness.settle(400);
@@ -3307,7 +3307,7 @@ async function testChatMotion() {
   flexy.setAttribute('live-chat-present-and-expanded', '');
   await harness.settle();
   assert(clickClose(), 'reopening chat left the close button blocked');
-  await harness.settle(270);
+  await harness.settle(300);
   assert(waiting() && clicks === 4, 'the slide released the chat too soon');
   await harness.settle(1400);
   assert(waiting() && clicks === 4, 'a slow native close was mistaken for an ignored click');
@@ -3341,7 +3341,7 @@ async function testChatMotion() {
   storage.emit({ animations: { newValue: true } });
   await harness.settle();
   assert(clickClose(), 'reenabling motion did not restore chat exit');
-  await harness.settle(270);
+  await harness.settle(300);
   assert(waiting() && clicks === 7, 'chat did not reach the pending state before fullscreen');
   document.fullscreenElement = player;
   harness.dispatch('fullscreenchange');

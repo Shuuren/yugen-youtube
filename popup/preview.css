@@ -10,6 +10,7 @@
   --k: .36;
   --in: 290ms cubic-bezier(.28,.08,.35,1);
   --out: 270ms cubic-bezier(.28,.08,.35,1);
+  --slide: 300ms linear;
   --swap: cubic-bezier(.4,0,.2,1);
   --mode: 720ms cubic-bezier(.32,.72,0,1);
   position: relative;
@@ -106,7 +107,7 @@
 .yt-chat .yt-av, .yt-dock .yt-comment .yt-av { width: 24px; height: 24px; }
 
 /* Settings flip data attributes. Parts move with the extension's own
-   motion: the Smooth slide for panels and the top bar. */
+   motion: --slide is the side panels' (panel-motion.js). */
 .yt-mast { position: relative; z-index: 3; }
 .yt-mast, .yt-stage { transition: margin var(--in), height var(--in), transform var(--in); }
 .preview-scene[data-header="hidden"] .yt-mast { margin-top: -56px; transition: margin var(--out); }
@@ -117,12 +118,12 @@
 .preview-scene:not([data-search="on"]) .sample-search { opacity: 0; visibility: hidden; transition: opacity var(--out), visibility 0s linear 270ms; }
 .sample-list-button { transition: opacity var(--in); }
 .preview-scene:not([data-list="card"]) .sample-list-button { opacity: 0; pointer-events: none; transition: opacity var(--out); }
-.yt-video { transition: right var(--out); }
-.preview-scene:is([data-open="playlist"], [data-chat="shown"], [data-dock="comments"]) .yt-video { right: 352px; transition: right var(--in); }
-.yt-dock { transition: transform var(--out), opacity var(--out), visibility 0s linear 270ms; visibility: hidden; }
+.yt-video { transition: right var(--slide); }
+.preview-scene:is([data-open="playlist"], [data-chat="shown"], [data-dock="comments"]) .yt-video { right: 352px; }
+.yt-dock { transition: transform var(--slide), opacity var(--slide), visibility 0s linear 300ms; visibility: hidden; }
 .preview-scene[data-open="playlist"] .yt-dock-list,
 .preview-scene[data-dock="comments"] .yt-dock-comments,
-.preview-scene[data-chat="shown"]:not([data-dock="comments"]) .yt-dock-chat { opacity: 1; transform: none; visibility: visible; transition: transform var(--in), opacity var(--in), visibility 0s; }
+.preview-scene[data-chat="shown"]:not([data-dock="comments"]) .yt-dock-chat { opacity: 1; transform: none; visibility: visible; transition: transform var(--slide), visibility 0s; }
 .sample-fold { display: grid; grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows var(--in), opacity var(--in); }
 .sample-fold > div { min-height: 0; overflow: hidden; }
 .preview-scene:not([data-list="page"]) [data-region="list"],
@@ -131,12 +132,11 @@
 @media (prefers-reduced-motion: reduce) { .preview-scene * { transition: none !important; } }
 
 .demo {
-  --duration: 270ms;
-  --curve: cubic-bezier(.28,.08,.35,1);
+  --duration: 300ms;
+  --curve: linear;
   background: #161828;
   font-variant-numeric: tabular-nums;
 }
-.demo.show-panel { --duration: 290ms; }
 .demo-video { position: absolute; inset: 0; }
 .demo-frame { height: 100%; background: #000 url(assets/frame.jpg) center / cover; }
 .demo.show-panel .demo-frame { transform: translateX(-21%) scale(.909); }
