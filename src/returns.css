@@ -17,6 +17,7 @@ html.ytzt-returns:not(:fullscreen, :-webkit-full-screen-ancestor) .ytzt-back-vid
   z-index: 2147483644;
   top: calc(var(--ytd-toolbar-height, 56px) + 8px);
   left: 50%;
+  direction: ltr;
   transform: translateX(-50%);
   display: inline-flex;
   align-items: center;
@@ -208,6 +209,9 @@ html.ytzt-returns:not(:fullscreen, :-webkit-full-screen-ancestor) #movie_player:
 
   @media (hover: hover) and (pointer: fine) {
     &:hover { background: rgb(59 59 59 / 93%); }
+
+/* YouTube's buttons are on the left there. */
+html.ytzt-returns [dir="rtl"] #movie_player .ytzt-playback-return { right: 12px; left: auto !important; }
   }
   &:focus-visible { outline: 2px solid #8fc9ff; outline-offset: 2px; }
   &::before { width: 20px; height: 20px; }

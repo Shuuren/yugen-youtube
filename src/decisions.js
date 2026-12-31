@@ -64,7 +64,10 @@
       console.error('[Yūgen] Could not save the decision.', error);
       const restore = keys.filter((key) => latest.get(key) === change);
 
-      for (const key of restore) take(key, before[key]);
+      for (const key of restore) {
+        take(key, before[key]);
+        window.yugenExtra?.(key, before[key] === true);
+      }
 
       if (restore.length) tell(restore);
     });

@@ -96,6 +96,11 @@ async function harness({ stored = {}, kept = {}, pathname = '/watch', search = '
   const context = {
     console, location, URLSearchParams, HTMLElement: Element, Element, clearTimeout,
     offerSlide: (_row, _still, change) => change(),
+    offerRegroup: (_root, _still, change) => change(),
+    offerUnderBar: () => () => {},
+    offerCorner: () => {},
+    getComputedStyle: () => ({ direction: 'ltr' }),
+    ResizeObserver: class { observe() {} disconnect() {} },
     MutationObserver: class { observe() {} disconnect() {} },
     matchMedia: () => ({ matches: true }),
     requestAnimationFrame: (fn) => fn(),
@@ -235,6 +240,29 @@ async function main() {
     assert(!part.classes.has('yugen-part-hidden'), 'the description stayed hidden after the row left');
   }
 
+  // What an answer hides or brings back is there in the same task, before the
+  // setting is saved: the page made room first, and then jumped once more.
+  {
+    const page = await harness({ script: 'src/hide-buttons.js' });
+    const seen = [];
+    page.context.yugenExtra = (key, value) => seen.push([key, value]);
+    const part = new Element('description');
+    part.up = (selector) => (selector.includes('#description') ? part : null);
+    page.listeners.pointerover({ target: part });
+    const [hide] = page.offers;
+    hide.words.press('this');
+    assert(seen.length === 1 && String(seen[0]) === 'hideDescription,true', 'Hide waited for the setting to be saved');
+    await flush();
+    hide.words.press('undo');
+    assert(seen.length === 2 && String(seen[1]) === 'hideDescription,false' && !part.classes.has('yugen-part-hidden'), 'Undo waited for the setting to be saved');
+    await flush();
+    page.context.chrome.storage.sync.set = async () => { throw new Error('decision write failed'); };
+
+    hide.words.press('this');
+    await flush();
+    assert(String(seen[2]) === 'hideDescription,true' && String(seen[3]) === 'hideDescription,false', 'a failed write left the part hidden');
+  }
+
   // Nothing without a real press, when the Extra is on, when it is switched off, or once it was decided.
   const script = await harness();
   await script.tap(script.press, false);
@@ -327,6 +355,19 @@ async function main() {
   standalone.context.yugenReturn('video', true);
   assert(standalone.offers.length === 1, 'a second question followed a dismissed Try');
 
+  // On a slow page the player comes after the question is due: it waits.
+  const slow = await harness({ script: 'src/moments.js', stored: { autoZen: false, decided: ['startInTheater', 'startInYugen'] } });
+  const { document: late } = slow.context;
+  const find = late.querySelector;
+  late.querySelector = (selector) => (selector === '#movie_player' ? null : find(selector));
+  slow.context.yugenReturn('video', true);
+  await flush();
+  assert(slow.offers.length === 0, 'it asked without a player');
+  late.querySelector = find;
+  await flush();
+  await flush();
+  assert(slow.offers.length === 1, 'the question was lost because the player came late');
+
   // The ×: about this, or about anything. Either can be taken back, and neither changes the Extra.
   const crossed = await harness();
   await crossed.tap(crossed.press);
@@ -356,6 +397,35 @@ async function main() {
 
   // The switch is a setting: saved, exported and on by default.
   assert(/id="extrasOffers"/.test(read('popup/popup.html')) && /extrasOffers: true/.test(read('popup/transfer.js')), 'the switch is missing from the popup or the settings file');
+  // The top bar waits while a button on the video is reached for. A button that goes lets it go too: the pointer may not move again.
+  {
+    let left = 0;
+    const player = new Element('player');
+    const queue = new Element('queue');
+    player.parts['.ytp-playlist-menu-button'] = queue;
+    player.getBoundingClientRect = () => ({ left: 0, right: 1440 });
+    let mirrored = false;
+    const context = { AbortController, clearTimeout, setTimeout, queueMicrotask, performance, document: { addEventListener() {} }, getComputedStyle: () => ({ direction: mirrored ? 'rtl' : 'ltr' }), yugenBarLeft: () => { left += 1; } };
+    context.window = context;
+    vm.runInNewContext(read('src/offer-leaving.js'), context, { filename: 'src/offer-leaving.js' });
+    const button = new Element('offer');
+    const release = context.offerUnderBar(button);
+    button.classList.add('yugen-aimed');
+    release();
+    assert(!button.classList.contains('yugen-aimed') && !left, 'the bar was let go while the button was still there');
+    await flush();
+    assert(left === 1, 'the bar waits for a button that is gone');
+
+    // YouTube in Arabic or Hebrew has its buttons on the left, and the title where ours stood.
+    queue.getBoundingClientRect = () => ({ left: 1392, right: 1428, width: 36 });
+    context.offerCorner(button, player);
+    assert(button.style.right === '56px' && button.style.left === 'auto', 'the button is not beside the queue button');
+    mirrored = true;
+    queue.getBoundingClientRect = () => ({ left: 12, right: 48, width: 36 });
+    context.offerCorner(button, player);
+    assert(button.style.left === '56px' && button.style.right === 'auto', 'the button covers the title of a page written from the right');
+  }
+
   console.log('Offers regression passed.');
 }
 

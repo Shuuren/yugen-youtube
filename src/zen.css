@@ -226,6 +226,11 @@ html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page ytd-wat
   transition-property: none !important;
 }
 
+/* In a language written from the right the smaller player would keep to the right, under the docked panel. */
+html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page body[dir="rtl"] :is(#player:has(#player-api), #primary :is(#player, #player-container-outer, #player-container-inner), #player-full-bleed-container) {
+  margin-right: auto !important;
+}
+
 html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page :is(body > #player, ytd-watch-flexy) #movie_player:not(.ytp-player-minimized) video.html5-main-video {
   width: var(--ytzt-player-width) !important;
   height: var(--ytzt-player-height) !important;
@@ -281,6 +286,13 @@ html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page.ytzt-ch
   --ytzt-player-width: calc(100vw - var(--ytzt-native-panel-width));
 }
 
+/* How far a docked panel's top is on its way down for the top bar (stage-motion.js). */
+@property --ytzt-panel-drop {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
 html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page.ytzt-playlist-open ytd-watch-flexy:not([hidden]) ytd-playlist-panel-renderer#playlist:not([hidden], [collapsed]),
 html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page.ytzt-native-theater ytd-watch-flexy:not([hidden]) ytd-engagement-panel-section-list-renderer[visibility="ENGAGEMENT_PANEL_VISIBILITY_EXPANDED"]:not([hidden]),
 html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page ytd-watch-flexy:not([hidden]) [data-ytzt-leaving],
@@ -293,7 +305,7 @@ html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page ytd-wat
   box-sizing: border-box !important;
   width: calc(var(--ytzt-native-panel-width) - 2 * var(--ytzt-panel-inset, 0px)) !important;
   max-width: none !important;
-  height: calc(var(--ytzt-player-height) - 2 * var(--ytzt-panel-inset, 0px)) !important;
+  height: calc(var(--ytzt-player-height) - 2 * var(--ytzt-panel-inset, 0px) - var(--ytzt-panel-drop)) !important;
   max-height: none !important;
   margin: var(--ytzt-panel-inset, 0px) !important;
   z-index: 2000 !important;

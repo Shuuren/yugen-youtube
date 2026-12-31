@@ -31,6 +31,8 @@ function pictureRect(player) {
   return { x: box.x + (box.width - width) / 2, y: box.y + (box.height - height) / 2, width, height };
 }
 
+window.pictureRect = pictureRect;
+
 /** @param {string} name @param {number} fallback */
 function modeTime(name, fallback) {
   const value = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));

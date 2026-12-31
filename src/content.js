@@ -194,6 +194,11 @@ let headerBounds = null;
 
 const headerMotion = window.createHeaderMotion(HEADER_DEPTH);
 
+const stageMotion = window.createStageMotion(() => {
+  clearHeaderReveal();
+  applyZen();
+});
+
 const panelMotion = window.createPanelMotion(scheduleNativeResize);
 
 const theaterCookie = window.createTheaterCookie();
@@ -357,6 +362,7 @@ function bindEvents() {
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
+      stageMotion.finish();
       modeMotion.finish();
       pendingPlaylist = null;
       cancelHeaderHover();
@@ -389,6 +395,7 @@ function bindEvents() {
     // Player layout notifications also dispatch resize without moving the edge.
     if (event.isTrusted) {
       cancelHeaderHover();
+      stageMotion.finish();
       panelMotion.finish();
     }
   });
@@ -396,6 +403,8 @@ function bindEvents() {
     if (document.fullscreenElement || !isWatchPage()) return;
 
     if (!zenEnabled) return watchReturns.scroll();
+
+    stageMotion.finish();
 
     const scrollY = Math.max(0, window.scrollY);
     const closeHover = scrollY > 0 && canLeaveHeader(scrollY);
@@ -475,7 +484,8 @@ function bindEvents() {
 
     if (changes.autoZen || changes.theaterOnLoad) syncTheaterCookie();
 
-    if (changes.hideHeader || changes.revealHeaderOnHover) clearHeaderReveal();
+    if (previousSettings.hideHeader !== settings.hideHeader && stageMoves()) moveStage();
+    else if (changes.hideHeader || changes.revealHeaderOnHover) clearHeaderReveal();
 
     // An answer to a question is about the next videos (decisions.js). The
     // popup's switches can turn Yūgen mode on or off on this page.
@@ -503,6 +513,33 @@ function bindEvents() {
 
     scheduleApply(0);
   });
+}
+
+// The top bar comes to stay, or goes: the video makes room at the bar's pace.
+function stageMoves() {
+  return settings.animations && settings.animateTopBar && zenEnabled && isWatchPage() && window.scrollY < HEADER_DEPTH && !document.hidden && !document.fullscreenElement &&
+    document.documentElement.classList.contains('ytzt-watch-page') && !document.querySelector('#movie_player.ad-showing') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function moveStage() {
+  const classes = document.documentElement.classList;
+  const scrollY = Math.max(0, window.scrollY);
+  cancelHeaderHover();
+
+  if (settings.hideHeader) {
+    stageMotion.run(false, () => {
+      // Out as it stood there, so that it can slide away.
+      classes.add('ytzt-reveal-header');
+      applyZen();
+
+      // Not while something is typed in its search.
+      if (!hasHeaderFocus()) setHeaderOpen(false, scrollY);
+    });
+  } else {
+    stageMotion.run(true, () => classes.remove('ytzt-hide-header'), () => classes.add('ytzt-hide-header'));
+
+    if (stageMotion.arriving()) setHeaderOpen(true, scrollY);
+  }
 }
 
 // The Back buttons are there in Yūgen mode and in YouTube's theater.
@@ -826,6 +863,9 @@ function applyZen() {
   const active = zenEnabled && watchPage;
   const wasActive = document.documentElement.classList.contains('ytzt-watch-page');
 
+  // Leaving Yūgen mode lays the page out anew.
+  if (!active) stageMotion.stop();
+
   if (active && document.documentElement.classList.contains('ytzt-watch-page') && isVideoContextMenuOpen()) {
     return;
   }
@@ -840,7 +880,7 @@ function applyZen() {
   // Animations is the main switch. Each part can also be turned off on its own.
   document.documentElement.classList.toggle('ytzt-motion-off', active && !settings.animations);
   document.documentElement.classList.toggle('ytzt-header-motion-off', active && !(settings.animations && settings.animateTopBar));
-  document.documentElement.classList.toggle('ytzt-hide-header', active && settings.hideHeader);
+  document.documentElement.classList.toggle('ytzt-hide-header', active && (settings.hideHeader || stageMotion.arriving()));
   document.documentElement.classList.toggle('ytzt-hide-recommendations', active && settings.hideRecommendations);
 
   syncPlayerPanels(active);
@@ -901,6 +941,7 @@ function applyZen() {
 }
 
 function handleFullscreenChange() {
+  stageMotion.finish();
   modeMotion.finish();
   pendingPlaylist = null;
   panelMotion.reset();
@@ -1261,6 +1302,7 @@ function leaveTheaterOnEscape(event) {
 }
 
 function resetWatchSurfaceState() {
+  stageMotion.stop();
   headerMotion.reset();
   panelMotion.reset();
   searchOrigin = null;
@@ -1320,6 +1362,8 @@ function canLeaveHeader(scrollY) {
 }
 
 function leaveHeader() {
+  // It is coming to stay.
+  if (stageMotion.arriving()) return;
   const scrollY = Math.max(0, window.scrollY);
   const shouldClose = canLeaveHeader(scrollY);
   cancelHeaderHover();
@@ -1377,24 +1421,30 @@ function headerArea() {
   const root = player || nativePanelsRoot;
   const title = root?.querySelector('.ytp-fullscreen-metadata')?.getBoundingClientRect();
   const bounds = player?.getBoundingClientRect();
-  const titleEnd = title?.width && title.bottom > 0 && title.top < GUIDE_DEPTH ? title.right + 12 : 0;
+  const shown = Boolean(title?.width && title.bottom > 0 && title.top < GUIDE_DEPTH);
+  // In a language written from the right, the title and the buttons have changed sides.
+  const mirrored = document.body?.getAttribute('dir') === 'rtl';
+  let clear = shown && !mirrored ? (title?.right ?? 0) + 12 : 0;
   const framed = Boolean(bounds?.width && bounds.bottom > 0);
   const start = framed ? Math.max(0, bounds?.left ?? 0) : 0;
   const span = (framed ? Math.min(width, bounds?.right ?? width) : width) - start;
   const middle = start + span / 2;
   let limit = Math.min(framed ? start + span - 12 : width, start + span * 0.8);
 
+  if (shown && mirrored) limit = Math.min(limit, (title?.left ?? limit) - 12);
+
   // A docked panel can move Info and Playlist into the middle of the window.
   for (const button of root?.querySelectorAll('.ytp-cards-button, .ytp-playlist-menu-button') ?? []) {
     const rect = button.getBoundingClientRect();
 
     if (rect.width && rect.left > 0 && rect.bottom > 0 && rect.top < GUIDE_DEPTH) {
-      limit = Math.min(limit, rect.left - 12);
+      if (mirrored) clear = Math.max(clear, rect.right + 12);
+      else limit = Math.min(limit, rect.left - 12);
     }
   }
 
   const left = start + span * 0.3;
-  const titleLimit = Math.max(left, titleEnd);
+  const titleLimit = Math.max(left, clear);
   const right = Math.min(limit, Math.max(start + span - span * 0.3, titleLimit + 160));
   // Most titles end at 64px. Keep the button centered below them, even if
   // the unobstructed part of the top row is off to the side.
@@ -1482,6 +1532,18 @@ function finishHeaderHover() {
   setHeaderOpen(true, 0);
 }
 
+// Yūgen's button on the video, on the pointer's way. One that went with the player's controls is not.
+function reachedFor() {
+  const button = document.querySelector('.yugen-offer.yugen-aimed');
+
+  return Boolean(button && getComputedStyle(button).pointerEvents !== 'none');
+}
+
+window.yugenBarLeft = () => {
+  if (zenEnabled && document.documentElement.classList.contains('ytzt-reveal-header') &&
+    !Array.from(document.querySelectorAll(':hover')).some((node) => node.matches(HEADER_CONTROLS + ', .yugen-offer'))) leaveHeader();
+};
+
 /** @param {MouseEvent} event @param {Element|null} target */
 function updateHeaderHover(event, target) {
   if (!settings.hideHeader) return;
@@ -1502,7 +1564,8 @@ function updateHeaderHover(event, target) {
       x >= headerBounds.start + headerBounds.span * 0.2 && x <= headerBounds.limit)) return;
 
     if (onControls) cancelHeaderHover();
-    else leaveHeader();
+    // Yūgen's own button stands under the bar and goes up with it: not while it is being reached for.
+    else if (!target?.closest('.yugen-offer') && !reachedFor()) leaveHeader();
 
     return;
   }

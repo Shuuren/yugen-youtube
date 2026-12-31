@@ -80,6 +80,13 @@ async function main() {
   assert(fresh.style.textContent === '', 'Extras hid something before any was switched on');
   assert(fresh.replaced.length === 0, 'Home redirected without the switch');
 
+  // What YouTube lists under Explore in the US, UK, India, Japan and the Philippines on 2026-12-31.
+  const explore = catalog.items.find((item) => item.key === 'hideExplore')?.hide.join() ?? '';
+
+  for (const link of ['/feed/storefront', '/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ', '/channel/UC4R8DWoMoI7CAwX8_LjQHig', '/feed/charts', '/gaming', '/playables', '/channel_memberships']) {
+    assert(explore.includes(link), 'Hide Explore leaves ' + link);
+  }
+
   // One switch hides only its own parts.
   const shorts = harness({ stored: { hideShorts: true } });
   await flush();

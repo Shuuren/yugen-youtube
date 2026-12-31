@@ -25,7 +25,9 @@
 
   const SHORTS_ANSWERED = 'ytd-rich-shelf-renderer[is-shorts][is-dismissed]';
 
-  const SHOP_ANSWERED = 'ytd-merch-shelf-renderer[is-dismissed]';
+  const SHOP = 'ytd-merch-shelf-renderer';
+
+  const SHOP_ANSWERED = `${SHOP}[is-dismissed]`;
 
   const CARD = '.ytp-cards-teaser';
 
@@ -65,12 +67,12 @@
 
   /**
    * @param {string} key
-   * @param {{hide?: string, show?: string, eye?: Element|null, native?: HTMLElement|null, place: (root: HTMLElement) => () => void, shown?: () => boolean, turned?: (on: boolean) => void}} scene
+   * @param {{hide?: string, show?: string, eye?: Element|null, native?: HTMLElement|null, beside?: Element|null, place: (root: HTMLElement) => () => void, shown?: () => boolean, turned?: (on: boolean) => void}} scene
    */
-  function start(key, { hide = '', show = '', eye = null, native = null, place, shown = () => false, turned = () => {} }) {
+  function start(key, { hide = '', show = '', eye = null, native = null, beside = null, place, shown = () => false, turned = () => {} }) {
     close();
     // The viewer's own press comes before anything Yūgen wanted to ask.
-    document.querySelector('.yugen-moment')?.remove();
+    window.yugenMomentEnds?.();
 
     let undo = () => {};
 
@@ -90,7 +92,11 @@
           autoplayWasOn = key === 'disableAutoplay' && autoplayToggle()?.getAttribute('aria-checked') === 'true';
           undo = decisions.settle(key, { [key]: true });
           button.setFace('yes');
-          turned(true);
+          // Together, so that what goes and what keeps its place are one change.
+          window.offerRegroup(button.root, decisions.still(), () => {
+            window.yugenExtra?.(key, true);
+            turned(true);
+          }, beside);
         } else if (part === 'any') {
           undo = decisions.settle(key);
           button.setFace('kept');
@@ -99,7 +105,10 @@
           undo();
 
           if (wasYes) {
-            turned(false);
+            window.offerRegroup(button.root, decisions.still(), () => {
+              window.yugenExtra?.(key, false);
+              turned(false);
+            }, beside);
             const toggle = autoplayToggle();
 
             if (autoplayWasOn && toggle instanceof HTMLElement && toggle.getAttribute('aria-checked') === 'false') toggle.click();
@@ -171,7 +180,10 @@
 
           watch.observe(native, { attributes: true, attributeFilter: ['class'] });
 
+          const release = window.offerUnderBar(root);
+
           return () => {
+            release();
             watch.disconnect();
             native.classList.remove('yugen-offer-stands-in');
           };
@@ -187,11 +199,11 @@
     start('disableAutoplay', {
       place(root) {
         root.style.top = '14px';
-        root.style.right = '8px';
+        window.offerCorner(root, player);
         root.classList.add('with-controls', 'makes-room');
         player.append(root);
 
-        return () => {};
+        return window.offerUnderBar(root);
       }
     });
   }
@@ -225,11 +237,13 @@
     }
   }
 
-  /** YouTube's Hide in the shop's menu leaves nothing behind. Ours stands where the shop was. @param {number} tries */
-  function shop(tries) {
-    const shelf = document.querySelector(SHOP_ANSWERED);
+  /** YouTube's Hide in the shop's menu leaves nothing behind. Ours stands where the shop was, from the same frame on: any later, and the page would close up and open again. */
+  function shop() {
+    const watch = new MutationObserver(() => {
+      const shelf = document.querySelector(SHOP_ANSWERED);
 
-    if (shelf) {
+      if (!shelf) return;
+      watch.disconnect();
       const row = document.createElement('div');
       row.className = 'yugen-offer-row';
       row.style.height = '48px';
@@ -243,9 +257,10 @@
           return () => row.remove();
         }
       });
-    } else if (tries > 0) {
-      window.setTimeout(() => shop(tries - 1), 150);
-    }
+    });
+
+    for (const shelf of document.querySelectorAll(SHOP)) watch.observe(shelf, { attributes: true, attributeFilter: ['is-dismissed'] });
+    window.setTimeout(() => watch.disconnect(), 3000);
   }
 
   /** @param {Element} card */
@@ -259,10 +274,10 @@
       place(root) {
         root.classList.add('with-controls', 'makes-room');
         root.style.top = `${box.top - frame.top + (box.height - 24) / 2}px`;
-        root.style.right = '8px';
+        window.offerCorner(root, player);
         player.append(root);
 
-        return () => {};
+        return window.offerUnderBar(root);
       }
     });
   }
@@ -272,20 +287,40 @@
     const grid = item.closest('ytd-rich-grid-renderer');
 
     if (grid instanceof HTMLElement && item.isConnected && !item.querySelector('yt-collections-stack')) {
-      const box = item.getBoundingClientRect();
-      const frame = grid.getBoundingClientRect();
       const spot = document.createElement('div');
       spot.className = 'yugen-offer-spot';
-      spot.style.top = `${box.top - frame.top + 12}px`;
-      spot.style.left = `${box.right - frame.left - 12}px`;
+
+      // By layout, not by what is on screen: the Mix may be on its way somewhere.
+      const put = () => {
+        if (!item.offsetHeight) return;
+        let [top, left] = [12, item.offsetWidth - 12];
+
+        for (let at = /** @type {Element|null} */ (item); at instanceof HTMLElement && at !== grid && grid.contains(at); at = at.offsetParent) {
+          top += at.offsetTop;
+          left += at.offsetLeft;
+        }
+
+        spot.style.top = `${top}px`;
+        spot.style.left = `${left}px`;
+      };
+
+      // Another window size, other columns.
+      const sizes = new ResizeObserver(put);
       start('hideMixes', {
+        beside: item,
+        turned: put,
         // On the grid, not in the Mix: a yes takes every Mix away, this one's place too.
         place(root) {
           root.classList.add('large');
           spot.append(root);
           grid.append(spot);
+          put();
+          sizes.observe(grid);
 
-          return () => spot.remove();
+          return () => {
+            sizes.disconnect();
+            spot.remove();
+          };
         }
       });
     } else if (tries > 0 && item.isConnected) {
@@ -316,7 +351,7 @@
 
       if (opened && mayAsk('hideMixes')) notThisMix(opened, 20);
       else if (location.pathname === '/' && mayAsk('hideShorts') && !document.querySelector(SHORTS_ANSWERED)) shorts(20);
-      else if (location.pathname === '/watch' && mayAsk('hideMerch') && !document.querySelector(SHOP_ANSWERED)) shop(20);
+      else if (location.pathname === '/watch' && mayAsk('hideMerch') && !document.querySelector(SHOP_ANSWERED)) shop();
     } else {
       mix = null;
     }

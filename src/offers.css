@@ -16,6 +16,8 @@
   z-index: 60;
   display: inline-flex;
   align-items: center;
+  /* Our words are English, on every YouTube. */
+  direction: ltr;
   box-sizing: border-box;
   height: var(--tall);
   padding: 0 var(--text-in) 0 var(--icon-in);
@@ -143,6 +145,7 @@
 /* Shorts: a row of its own over YouTube's answer, so Undo outlives the shelf. */
 .yugen-offer-row { position: relative; z-index: 1; height: 0; }
 .yugen-offer-row > .yugen-offer { right: 0; }
+[dir="rtl"] .yugen-offer-row > .yugen-offer { right: auto; left: 0; }
 
 /* A Mix: over the grid, at the corner of its place. */
 .yugen-offer-spot { position: absolute; z-index: 1; width: 0; height: 0; }
@@ -150,13 +153,14 @@
 ytd-rich-grid-renderer:has(> .yugen-offer-spot) { position: relative; }
 
 /* On the video it comes and goes with the controls, as everything YouTube puts there, but not from under the pointer. After the end there is nothing to cover. */
-.yugen-offer.with-controls { transition: opacity 200ms ease; }
+.yugen-offer.with-controls { transition: opacity 200ms ease, margin-right 200ms ease, right 200ms ease; }
 .ytp-autohide:not(.ended-mode) > .yugen-offer.with-controls:not(:hover, :has(:focus-visible), [data-face="yes"], [data-face="kept"], [data-face="stopped"]) { opacity: 0; pointer-events: none; }
 
 /* YouTube's "i" button comes out in this corner on videos with info cards, 36 px wide and 8 px down: ours stands on its
    line. On the video there is no room past the edge, so the × has its place kept. A card itself takes the whole corner. */
 #movie_player > .yugen-offer.tucks { margin-right: 0; }
 #movie_player:has(.ytp-cards-button:not([style*="display: none"])) > .yugen-offer.makes-room { margin-right: 40px; }
+[dir="rtl"] #movie_player:has(.ytp-cards-button:not([style*="display: none"])) > .yugen-offer.makes-room { margin-right: 0; margin-left: 40px; }
 /* Our own questions wait while YouTube has something there: a card, or its Hide button on end screens. */
 #movie_player:has(.ytp-cards-teaser:not([style*="display: none"]), .ytp-ce-hide-button-container.ytp-ce-element-show) > .yugen-moment { opacity: 0; pointer-events: none; }
 
@@ -165,12 +169,16 @@ ytd-rich-grid-renderer:has(> .yugen-offer-spot) { position: relative; }
 
 .yugen-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* Yūgen's own questions (moments.js), under the top bar once it came out. */
+/* Yūgen's own questions (moments.js). */
 .yugen-moment { top: 14px; }
-html.ytzt-hide-header .yugen-moment.lowered { translate: 0 56px; }
-/* It goes down with the bar, in the bar's own time (header-motion.js). */
-html.ytzt-hide-header:not(.ytzt-header-motion-off) .yugen-moment { transition: opacity 200ms ease, translate 250ms cubic-bezier(.42, 0, .58, 1); }
-@media (prefers-reduced-motion: reduce) { html.ytzt-hide-header .yugen-moment { transition: none !important; } }
+
+/* Whatever of ours stands on the video goes down and up with the bar, in the bar's own time (header-motion.js): the bar would
+   cover it. When the whole page moves for the bar, it moves with the page (stage-motion.js). */
+html.ytzt-hide-header:is(.ytzt-reveal-header, .ytzt-reading-header) #movie_player > .yugen-offer { translate: 0 56px; }
+/* Between the bar and the button counts as on the button: the bar waits (content.js), and the button with it. */
+html.ytzt-hide-header:is(.ytzt-reveal-header, .ytzt-reading-header) #movie_player > .yugen-offer::before { content: ""; position: absolute; z-index: -2; inset: -14px -14px -12px; }
+html.ytzt-hide-header:not(.ytzt-header-motion-off, .ytzt-stage-moving) #movie_player > .yugen-offer { transition: opacity 200ms ease, margin-right 200ms ease, right 200ms ease, translate 250ms cubic-bezier(.42, 0, .58, 1); }
+@media (prefers-reduced-motion: reduce) { html.ytzt-hide-header #movie_player > .yugen-offer { transition: none !important; } }
 
 /* The invitation to try Yūgen mode: all of it is the button. */
 .yugen-try { cursor: pointer; }
@@ -181,6 +189,8 @@ html.ytzt-hide-header:not(.ytzt-header-motion-off) .yugen-moment { transition: o
 /* Hide buttons of ours (hide-buttons.js): a row of no height above the part, the button over its corner. */
 .yugen-hide-row { position: relative; z-index: 3; height: 0; }
 .yugen-hide-row > .yugen-offer { z-index: 0; opacity: 0; pointer-events: none; transition: opacity 140ms ease; }
+/* Beside YouTube's own menu there is no room past the edge either: the × came out over it and took its presses. */
+.yugen-hide-row[data-part="shopping"] > .yugen-offer.tucks { margin-right: 0; }
 /* Answered, it stays until it leaves by itself. */
 .yugen-hide-row:is(.near, .gone, :has(:focus-visible), :has(> :is([data-face="yes"], [data-face="kept"], [data-face="stopped"]))) > .yugen-offer { opacity: 1; pointer-events: auto; }
 .yugen-part-hidden { display: none !important; }

@@ -139,6 +139,10 @@ class FakeNode {
     });
   }
 
+  get children() {
+    return this.childNodes.filter((node) => node.nodeType === 1);
+  }
+
   get isConnected() {
     let node = this;
 
@@ -2086,6 +2090,19 @@ async function testHeaderIntent() {
     harness.clock.advance(250);
     assert(!revealed(), 'the bar took the button from under the pointer at ' + y);
   }
+
+  // Out beside it, the bar waits while the button under it is reached for. They go together.
+  move(640, 8);
+  harness.clock.advance(160);
+  assert(revealed(), 'the bar did not come beside the button');
+  move(1250, 82, undo);
+  assert(revealed(), 'the bar took the button up from under the pointer');
+  offer.classList.add('yugen-aimed');
+  move(900, 90);
+  assert(revealed(), 'the bar left while the pointer was on its way to the button');
+  offer.classList.remove('yugen-aimed');
+  move(700, 300);
+  assert(!revealed(), 'the bar stayed for a pointer that went elsewhere');
 
   offer.remove();
 
@@ -4163,6 +4180,75 @@ async function testModePaths() {
   assert(transitions.length === count, 'a popup change that keeps the mode ran a transition');
 }
 
+// The top bar comes to stay, or goes: the page may only change where nothing
+// is seen to jump, after the video has made room or before it takes it back.
+async function testStageMakesRoom() {
+  const harness = await createHarness({ hideLiveChat: false });
+  const { document } = harness;
+  const { flexy } = appendPanelSurface(harness);
+  const player = document.createElement('div');
+  player.id = 'movie_player';
+  const title = document.createElement('div');
+  title.className = 'ytp-title';
+  const controls = document.createElement('div');
+  controls.className = 'ytp-chrome-bottom';
+  const room = () => (hasClass(harness, 'ytzt-hide-header') ? 0 : 56);
+  const box = (top, height) => ({ left: 0, x: 0, width: 1280, right: 1280, top, y: top, height, bottom: top + height });
+  title.getBoundingClientRect = () => box(8 + room(), 40);
+  controls.getBoundingClientRect = () => box(740, 60);
+  // Centred in the player: the spinner is a point without height, the countdown stands inside a box as high as the player.
+  const spinner = document.createElement('div');
+  spinner.className = 'ytp-spinner';
+  spinner.getBoundingClientRect = () => box(405 + room() / 2, 0);
+  const ended = document.createElement('div');
+  ended.className = 'html5-endscreen';
+  ended.getBoundingClientRect = () => box(room(), 810 - room());
+  const countdown = document.createElement('div');
+  countdown.className = 'ytp-autonav-endscreen-upnext-container';
+  countdown.getBoundingClientRect = () => box(205 + room() / 2, 400);
+  const next = document.createElement('div');
+  next.className = 'ytp-autonav-endscreen-upnext-header';
+  next.getBoundingClientRect = () => box(210 + room() / 2, 20);
+  countdown.append(next);
+  ended.append(countdown);
+  player.append(title, controls, spinner, ended);
+  flexy.append(player);
+  await harness.settle();
+  assert(hasClass(harness, 'ytzt-hide-header'), 'the test did not start without the bar');
+
+  harness.storage.emit({ hideHeader: { newValue: false } });
+  const [from, to] = title.lastAnimation?.keyframes || [];
+  assert(from?.translate === '0 0' && to?.translate === '0 56px' && !controls.lastAnimation, 'the title did not make room, or the controls moved');
+
+  for (const part of [spinner, countdown]) assert(part.lastAnimation?.keyframes[1].translate === '0 28px', part.className + ' jumps once the bar has its place');
+  assert(!ended.lastAnimation && !next.lastAnimation, 'what goes with its box was moved twice');
+  await flushMicrotasks();
+  harness.clock.advance(120);
+  assert(hasClass(harness, 'ytzt-hide-header') && hasClass(harness, 'ytzt-reveal-header'), 'the page jumped before the video had made room');
+  harness.clock.advance(140);
+  assert(!hasClass(harness, 'ytzt-hide-header') && !hasClass(harness, 'ytzt-reveal-header') && !hasClass(harness, 'ytzt-stage-moving') && title.lastAnimation.canceled, 'the bar did not get its place');
+
+  harness.storage.emit({ hideHeader: { newValue: true } });
+  assert(hasClass(harness, 'ytzt-hide-header') && title.lastAnimation.keyframes[0].translate === '0 56px' && title.lastAnimation.keyframes[1].translate === '0 0', 'taking the bar back started from another place');
+  await flushMicrotasks();
+
+  // Changed back halfway, and out of Yūgen mode halfway.
+  harness.clock.advance(100);
+  harness.storage.emit({ hideHeader: { newValue: false } });
+  harness.clock.advance(100);
+  harness.dispatch('keydown');
+  await harness.settle();
+  assert(!hasClass(harness, 'ytzt-hide-header') && !hasClass(harness, 'ytzt-stage-moving') && title.lastAnimation.canceled, 'leaving Yūgen mode left the video on its way');
+
+  // With its animation off the bar is there at once.
+  const still = await createHarness({ hideLiveChat: false, animateTopBar: false });
+  appendPanelSurface(still);
+  await still.settle();
+  still.storage.emit({ hideHeader: { newValue: false } });
+  await still.settle(0);
+  assert(!hasClass(still, 'ytzt-hide-header'), 'the bar waited for an animation that is off');
+}
+
 // A loading page is busy for half a second right after it puts the player in
 // place. Theater is asked for before that, and before the first picture of the
 // page there is no view to glide from.
@@ -4623,6 +4709,7 @@ async function main() {
   await testManualTheaterCookie();
   await testEscapeSteps();
   await testModePicture();
+  await testStageMakesRoom();
   console.log(
     'lag regression: PASS (storage fallback; shortcut phases; Auto Zen navigation; explicit Search; page and time returns; page scrolling with archived card keys; bounded live chat; idle writes; unrelated churn; mode changes)'
   );

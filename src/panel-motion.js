@@ -31,13 +31,18 @@ function movePlayer(movie, width, height, dx, dy, animate) {
 
   const bottom = movie.querySelector('.ytp-chrome-bottom');
   const right = `translate(${dx}px, ${dy}px)`;
-  animate(movie.querySelector('.ytp-overlay-bottom-right'), right);
+  // In a language written from the right, YouTube's buttons are on the left, which stays, and the title is on the right.
+  const mirrored = getComputedStyle(movie).direction === 'rtl';
+
+  if (!mirrored || dy) animate(movie.querySelector('.ytp-overlay-bottom-right'), right);
 
   if (dy) {
     animate(bottom, right);
     animate(movie.querySelector('.ytzt-playback-return'), right);
   } else {
-    animate(movie.querySelector('.ytp-overlay-top-right'), right);
+    // A suggestion of ours stands beside YouTube's buttons.
+    for (const part of mirrored ? ['.ytp-overlay-top-left', '.ytzt-playback-return'] : ['.ytp-overlay-top-right', '.yugen-offer']) animate(movie.querySelector(part), right);
+
     animate(movie.querySelector('.ytp-right-controls'), right);
     // Stretch only the timeline. Button shapes and text stay the same size.
     const track = Math.max(1, width - 24);

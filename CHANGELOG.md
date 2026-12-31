@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.2, December 31, 2026
+
+- **Nothing jumps when you answer.** Keep or hide the top bar, and the video, its title and an open panel make room together. Hide or bring back the description, comments, shopping, Shorts or Mixes, and the page glides to its new place. On Home you stay where you were.
+- Yūgen's questions move along with the top bar and with Comments, playlists and live chat, and stay in line with YouTube's own buttons. The bar waits while you reach for one.
+- The top bar no longer covers a question, and a question no longer covers YouTube's buttons.
+- YouTube in Arabic, Hebrew, Persian and Urdu: Comments and playlists open beside the video in Yūgen mode. They used to cover part of it. Yūgen's buttons are readable there, and no longer cover YouTube's text.
+- A question no longer gets lost when YouTube is slow to show the player.
+- The menu on the shopping shelf can be pressed again. Yūgen's **×** used to cover it.
+- **Hide Explore** hides **Live** too, in the countries where YouTube shows it.
+
 ## 1.1.1, December 31, 2026
 
 - Comments, chapters, live chat and playlists slide in and out beside the video at one steady speed.

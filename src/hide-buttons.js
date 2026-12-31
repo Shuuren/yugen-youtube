@@ -26,7 +26,7 @@
   // What is left of a hidden part while Undo is there.
   const ROW = 48;
 
-  /** @typedef {{row: HTMLElement, button: OfferButton, part: HTMLElement, above: boolean, spot: {top: number, right: number}, undo: () => void}} Shown */
+  /** @typedef {{row: HTMLElement, button: OfferButton, part: HTMLElement, above: boolean, spot: {top: number, side: 'left'|'right', inset: number}, undo: () => void}} Shown */
 
   /** @type {Map<string, Shown>} */
   const shown = new Map();
@@ -53,23 +53,35 @@
     for (const key of Array.from(shown.keys())) remove(key);
   }
 
-  /** @param {Shown} entry @param {boolean} hidden */
-  function fold(entry, hidden) {
+  /** @param {string} key @param {Shown} entry @param {boolean} hidden */
+  function fold(key, entry, hidden) {
     const { row, button, part, spot, above } = entry;
 
     row.style.marginBottom = '';
     window.offerSlide(row, decisions.still(), () => {
-      // The Extra's own rule hides the part a moment later. This is the same, at once.
+      // The Extra's own rule, at once: the page moves only once.
+      window.yugenExtra?.(key, hidden);
       part.classList.toggle('yugen-part-hidden', hidden);
       row.classList.toggle('gone', hidden);
 
       if (above) return;
       row.style.height = hidden ? `${ROW}px` : '';
       button.root.style.top = `${hidden ? (ROW - 32) / 2 : spot.top}px`;
-      button.root.style.right = `${hidden ? 0 : spot.right}px`;
+      button.root.style[spot.side] = `${hidden ? 0 : spot.inset}px`;
     }, part);
 
     if (!hidden && !decisions.still()) part.animate({ opacity: [0, 1] }, { duration: 260, easing: 'ease-out' });
+  }
+
+  /** The button's own place changes with the part: it goes there on its spring. @param {Shown} entry @param {() => void} change @param {OfferFace} face */
+  function glide({ button, spot }, change, face) {
+    const from = button.root.getBoundingClientRect();
+    change();
+    const to = button.root.getBoundingClientRect();
+    button.setFace(face);
+    const [x, y] = [from[spot.side] - to[spot.side], from.top - to.top];
+
+    if (!decisions.still() && Math.abs(x) + Math.abs(y) > 0.5) button.root.animate({ translate: [`${x}px ${y}px`, '0 0'] }, window.offerMotion.OFFER_SPRING);
   }
 
   /** Where a row of its own can stand: above the part, outside anything laid out side by side. @param {Element} part */
@@ -101,13 +113,13 @@
         if (press === 'undo') {
           entry.undo();
 
-          if (hidden) fold(entry, false);
-          entry.button.setFace('choose');
+          if (hidden) glide(entry, () => fold(item.key, entry, false), 'choose');
+          else entry.button.setFace('choose');
         } else {
           entry.undo = decisions.settle(item.key, press === 'this' ? { [item.key]: true } : {});
 
-          if (press === 'this') fold(entry, true);
-          entry.button.setFace(press === 'this' ? 'yes' : 'kept');
+          if (press === 'this') glide(entry, () => fold(item.key, entry, true), 'yes');
+          else entry.button.setFace('kept');
         }
       },
       gone() {
@@ -126,18 +138,24 @@
     const edge = row.getBoundingClientRect();
     const middle = line ? line.getBoundingClientRect() : null;
 
+    // At the end of the line: on the left in a language written from the right, where the heading is on the right.
+    const mirrored = getComputedStyle(part).direction === 'rtl';
+    const space = item.head ? 0 : 8;
+
+    /** @type {Shown['spot']} */
     const spot = {
       top: Math.round((middle ? middle.top + middle.height / 2 - 16 : box.top + 8) - edge.top),
-      right: Math.round(edge.right - (item.beside && middle ? middle.left - 4 : box.right - (item.head ? 0 : 8)))
+      side: mirrored ? 'left' : 'right',
+      inset: Math.round(mirrored ? (item.beside && middle ? middle.right + 4 : box.left + space) - edge.left : edge.right - (item.beside && middle ? middle.left - 4 : box.right - space))
     };
 
     if (item.above) {
       spot.top = -24;
-      spot.right = 0;
+      spot.inset = 0;
     }
 
     button.root.style.top = `${spot.top}px`;
-    button.root.style.right = `${spot.right}px`;
+    button.root.style[spot.side] = `${spot.inset}px`;
 
     /** @type {Shown} */
     const entry = { row, button, part, spot, above: item.above === true, undo() {} };

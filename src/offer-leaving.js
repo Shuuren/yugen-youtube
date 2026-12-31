@@ -95,6 +95,38 @@ function aim(thing, changed, signal) {
   signal.addEventListener('abort', () => window.clearTimeout(timer));
 }
 
+// On its way to a button on the video the pointer leaves the top bar, which waits for it (content.js).
+/** @type {Window['offerUnderBar']} */
+window.offerUnderBar = (root) => {
+  const off = new AbortController();
+  aim(root, (toward) => {
+    root.classList.toggle('yugen-aimed', toward);
+
+    // It stopped on the way: no more moves tell the bar.
+    if (!toward) window.yugenBarLeft?.();
+  }, off.signal);
+
+  return () => {
+    off.abort();
+    root.classList.remove('yugen-aimed');
+    // The button goes right after this. The bar waited for it, and the pointer may never move again.
+    queueMicrotask(() => window.yugenBarLeft?.());
+  };
+};
+
+// In its corner, clear of the queue button of Yūgen mode. The "i" button comes and goes: offers.css makes room for it.
+// In a language written from the right, YouTube has all of these on the left, and the title where they would be.
+/** @type {Window['offerCorner']} */
+window.offerCorner = (root, player) => {
+  const { left, right } = player.getBoundingClientRect();
+  const mirrored = getComputedStyle(player).direction === 'rtl';
+  const queue = player.querySelector('.ytp-playlist-menu-button')?.getBoundingClientRect();
+  const taken = !queue?.width ? 0 : Math.round(mirrored ? queue.right - left : right - queue.left);
+  const free = `${taken > 0 && taken < 160 ? taken + 8 : 8}px`;
+  root.style.left = mirrored ? free : 'auto';
+  root.style.right = mirrored ? 'auto' : free;
+};
+
 /** @type {Window['offerLeaves']} */
 window.offerLeaves = function offerLeaves(root, gone, stays = () => false) {
   const side = root.querySelector('.side');

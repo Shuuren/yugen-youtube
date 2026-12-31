@@ -77,6 +77,15 @@
     turnOffAutoplay();
   }
 
+  // The setting itself takes a moment to be saved and to come back. An answer
+  // on the page shows at once, together with whatever makes room for it.
+  /** @type {Window['yugenExtra']} */
+  window.yugenExtra = (key, value) => {
+    if (!(key in defaults)) return;
+    extras = { ...extras, [key]: value };
+    paint();
+  };
+
   paint();
   redirectHome();
   document.addEventListener('yt-navigate-finish', afterNavigation);

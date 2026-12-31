@@ -51,9 +51,10 @@
         title: 'Hide Explore',
         detail: 'Music, Movies, Gaming and more',
         // YouTube now keeps the whole sidebar in one section, so these are matched row by row. Hiding the section took Home with it.
+        // The two channels are YouTube's own Music and Live. Live is not shown in every country.
         hide: [
           'ytd-guide-section-renderer:has(a[href="/gaming"]):not(:has(a[href="/"]))',
-          'ytd-guide-entry-renderer:has(a:is([href="/gaming"], [href="/playables"], [href="/channel_memberships"], [href="/news"], [href="/sports"], [href="/podcasts"], [href="/learning"], [href^="/feed/storefront"], [href^="/feed/trending"], [href="/feed/charts"], [href="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"]))'
+          'ytd-guide-entry-renderer:has(a:is([href="/gaming"], [href="/playables"], [href="/channel_memberships"], [href="/news"], [href="/sports"], [href="/podcasts"], [href="/learning"], [href^="/feed/storefront"], [href^="/feed/trending"], [href="/feed/charts"], [href="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"], [href="/channel/UC4R8DWoMoI7CAwX8_LjQHig"]))'
         ],
         probe: 'ytd-guide-section-renderer'
       },

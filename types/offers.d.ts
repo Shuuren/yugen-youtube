@@ -53,8 +53,20 @@ interface Window {
   };
   /** Counts down on an answered button, and calls `gone` once it has left. Returns how to stop it. */
   offerLeaves(root: HTMLElement, gone: () => void, stays?: () => boolean): () => void;
+  /** An Extra on or off on this page at once, before it is saved (extras.js). */
+  yugenExtra?: (key: string, value: boolean) => void;
+  /** A button on the video: the top bar waits while the pointer heads for it. Returns how to end that. */
+  offerUnderBar(root: HTMLElement): () => void;
+  /** The pointer no longer heads for such a button (content.js). */
+  yugenBarLeft?: () => void;
+  /** Puts a button of ours in its corner of the player. */
+  offerCorner(root: HTMLElement, player: Element): void;
+  /** Yūgen's own question gives way (moments.js). */
+  yugenMomentEnds?: () => void;
   /** Changes a row of ours, and moves what stands below it to its new place. */
   offerSlide(row: HTMLElement, still: boolean, change: () => void, part?: HTMLElement | null): void;
+  /** Changes what Home shows. What is beside the button stays there, the rest moves to its new place. */
+  offerRegroup(root: HTMLElement, still: boolean, change: () => void, beside?: Element | null): void;
   /** A Back button was used, or passed over (watch-returns.js to moments.js). */
   yugenReturn?: (which: 'video' | 'time', used: boolean) => void;
   createOfferButton(words: {

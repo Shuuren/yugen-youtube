@@ -51,7 +51,7 @@
   // The video that already had its question.
   let askedOn = '';
 
-  /** @type {{key: string, button: OfferButton, turn: (name: string) => void}|null} */
+  /** @type {{key: string, button: OfferButton, turn: (name: string) => void, release: () => void}|null} */
   let open = null;
 
   const isYugen = () => page.classList.contains('ytzt-watch-page');
@@ -60,19 +60,15 @@
 
   const video = () => new URLSearchParams(location.search).get('v') || location.pathname;
 
+  // Something the viewer did on the page itself is asked about instead (offers.js).
+  window.yugenMomentEnds = () => close();
+
   const answered = () => ['yes', 'kept', 'stopped'].includes(open?.button.face || '');
 
   function close() {
+    open?.release();
     open?.button.remove();
     open = null;
-  }
-
-  /** From the right, clear of the queue button of Yūgen mode. The "i" button comes and goes: offers.css makes room for it. @param {Element} host */
-  function corner(host) {
-    const edge = host.getBoundingClientRect().right;
-    const queue = host.querySelector('.ytp-playlist-menu-button')?.getBoundingClientRect();
-
-    return queue?.width && queue.right > edge - 160 ? Math.round(edge - queue.left) : 8;
   }
 
   /** @param {string} name @param {OfferButton} button @param {(name: string) => void} turn */
@@ -84,10 +80,9 @@
 
     if (!host || host.querySelector(':scope > .yugen-offer') || host.classList.contains('ad-showing')) return false;
     button.root.classList.add('yugen-moment', 'makes-room');
-    button.root.classList.toggle('lowered', page.classList.contains('ytzt-reveal-header'));
-    button.root.style.right = `${corner(host)}px`;
+    window.offerCorner(button.root, host);
     host.append(button.root);
-    open = { key: name, button, turn };
+    open = { key: name, button, turn, release: window.offerUnderBar(button.root) };
     window.setTimeout(() => button.root.classList.add('with-controls'), READ);
 
     return true;
@@ -99,8 +94,8 @@
 
     if (!decisions.may(name, { daily: !follows }) || (!follows && askedOn === video()) || (open?.key === name && open.button.root.isConnected)) return;
 
-    // An ad, a full screen or a tab in the back: it waits, as long as it is still about this video and this view.
-    if (document.hidden || document.fullscreenElement || player()?.classList.contains('ad-showing')) {
+    // An ad, a full screen, a tab in the back or a player that is still on its way: it waits, as long as it is still about this video and this view.
+    if (document.hidden || document.fullscreenElement || !player() || player()?.classList.contains('ad-showing')) {
       const [here, yugen] = [video(), isYugen()];
       waiting = window.setTimeout(() => { if (video() === here && isYugen() === yugen) ask(name, follows); }, 1000);
 
@@ -148,6 +143,11 @@
     function turn(name) {
       now = name;
       undo = () => {};
+
+      // Yūgen mode may have put its queue button in this corner since.
+      const host = player();
+
+      if (host) window.offerCorner(button.root, host);
 
       if (open?.button === button) open.key = name;
       button.root.classList.toggle('yugen-try', name === 'try');
@@ -218,7 +218,7 @@
       const theater = decisions.may('startInTheater') && decisions.value('autoZen') && decisions.value('startupMode') === 'theater';
 
       // The tab is in the back, an ad is playing, or the video fills the screen: later. Theater may still be on its way.
-      if (document.hidden || document.fullscreenElement || player()?.classList.contains('ad-showing')) {
+      if (document.hidden || document.fullscreenElement || !player() || player()?.classList.contains('ad-showing')) {
         opened(tries);
       } else if (theater && !document.querySelector('ytd-watch-flexy[theater]')) {
         if (tries > 0) opened(tries - 1);
@@ -239,9 +239,6 @@
     const bar = now.yugen && now.bar && !seen.bar;
     const chat = now.yugen && now.chat && !seen.chat;
     Object.assign(seen, now);
-
-    // It stays down when the bar goes: reaching for it is what closes the bar.
-    if (now.bar) open?.button.root.classList.add('lowered');
 
     const asking = open?.button.face === 'choose' || open?.button.face === 'which';
 
