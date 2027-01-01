@@ -10,6 +10,12 @@ interface SkipPlaces {
   looking: boolean;
 }
 
+/** A place on the timeline, in px from its start. */
+interface SkipSpot {
+  time: number;
+  x: number;
+}
+
 interface SkipMark {
   time: number;
   element: HTMLElement;
@@ -24,6 +30,7 @@ interface SkipMark {
 interface Window {
   yugenSkipRules: {
     NONE: SkipPlaces;
+    near(marks: SkipSpot[], named: SkipSpot[], x: number): number | null;
     skip(places: SkipPlaces, from: number, to: number, duration: number): SkipPlaces;
     watch(places: SkipPlaces, seconds: number, duration: number): SkipPlaces;
     undo(places: SkipPlaces, now: number, steps?: number): [SkipPlaces, number | null];

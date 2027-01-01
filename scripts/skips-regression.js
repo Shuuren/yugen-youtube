@@ -101,7 +101,7 @@ function harness({ platform = 'MacIntel', links = [], active = true } = {}) {
   };
 
   return {
-    skips, video, player, bar, state, reached, drawn, wait,
+    skips, video, player, bar, state, reached, drawn, wait, rules: context.yugenSkipRules,
     look: () => (drawn.length ? drawn.at(-1) : { back: [], forward: [], gone: [], clears: false }),
     /** Plays on, a quarter of a second at a time. */
     play(seconds) {
@@ -299,6 +299,24 @@ function testTouch() {
   assert(page.look().back.length === 2, 'a finger taken away by the browser left the timeline held');
 }
 
+// A long video names a place every few pixels: 7 px around each would leave nothing in between.
+function testRoom() {
+  const { near: place } = harness().rules;
+  /** @param {...number} xs */
+  const at = (...xs) => xs.map((x) => ({ time: x * 10, x }));
+  assert(place([], at(100, 200), 107) === 1000 && place([], at(100, 200), 108) === null && place([], at(100, 200), 193) === 2000, 'a chapter with room around it holds at another distance than 7 px');
+
+  for (const gap of [2, 6, 12, 20, 27]) {
+    const spots = at(...Array.from({ length: 40 }, (_, index) => index * gap));
+    const tries = Array.from({ length: 39 * gap * 10 - 1 }, (_, index) => index / 10);
+    const free = tries.filter((x) => place([], spots, x) === null).length / tries.length;
+    assert(free > 0.43, `with a place every ${gap} px only ${Math.round(free * 100)}% of the timeline is free`);
+  }
+
+  assert(place(at(106), at(100, 112), 109) === 1060 && place(at(106), at(100, 112), 111) === 1120, 'a mark of the viewer\'s own gave way to the chapters around it');
+  assert(place([], at(100), 95) === 1000 && place([], [], 95) === null && place([], at(100, 110), 94) === 1000, 'the first and the last place hold less than others');
+}
+
 function testWiring() {
   const manifest = JSON.parse(read('manifest.json')).content_scripts.find((entry) => entry.js.includes('src/content.js'));
   const order = ['src/offer-button.js', 'src/skip-rules.js', 'src/skip-marks.js', 'src/skips.js', 'src/content.js'].map((file) => manifest.js.indexOf(file));
@@ -310,6 +328,6 @@ function testWiring() {
   for (const file of ['src/content.js', 'popup/popup.js', 'popup/transfer.js']) assert(/skipUndoEnabled: true/.test(read(file)), `the switch is missing from ${file}`);
 }
 
-for (const test of [testRules, testNudges, testWhoseSeek, testKeys, testTimeline, testTouch, testWiring]) test();
+for (const test of [testRules, testNudges, testWhoseSeek, testKeys, testTimeline, testTouch, testRoom, testWiring]) test();
 
 console.log('Skips regression passed.');

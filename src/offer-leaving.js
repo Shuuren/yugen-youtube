@@ -106,6 +106,17 @@ window.offerUnderBar = (root) => {
     if (!toward) window.yugenBarLeft?.();
   }, off.signal);
 
+  // YouTube's "i" button, where ours would stand, comes and goes by its inline style.
+  const card = root.classList.contains('makes-room') ? root.parentElement?.querySelector('.ytp-cards-button') : null;
+
+  if (card instanceof HTMLElement) {
+    const beside = () => root.classList.toggle('beside-card', card.isConnected && card.style.display !== 'none');
+    const watch = new MutationObserver(beside);
+    watch.observe(card, { attributes: true, attributeFilter: ['style'] });
+    off.signal.addEventListener('abort', () => watch.disconnect());
+    beside();
+  }
+
   return () => {
     off.abort();
     root.classList.remove('yugen-aimed');
@@ -114,7 +125,7 @@ window.offerUnderBar = (root) => {
   };
 };
 
-// In its corner, clear of the queue button of Yūgen mode. The "i" button comes and goes: offers.css makes room for it.
+// In its corner, clear of the queue button of Yūgen mode. The "i" button comes and goes: offerUnderBar makes room for it.
 // In a language written from the right, YouTube has all of these on the left, and the title where they would be.
 /** @type {Window['offerCorner']} */
 window.offerCorner = (root, player) => {

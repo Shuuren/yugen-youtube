@@ -4,6 +4,7 @@
 
 - **Undo skips.** Press ⌘Z (Ctrl+Z on Windows) to go back to where you were watching, and ⌘⇧Z to go forward again. Marks on the timeline show the places you left. ⌘⌫ or the new button in the player clears them.
 - Clicks near a chapter, a timestamp or a mark land exactly on it.
+- Yūgen mode is lighter on your computer while a video plays.
 
 ## 1.1.4, January 1, 2027
 

@@ -426,7 +426,10 @@ async function main() {
     player.parts['.ytp-playlist-menu-button'] = queue;
     player.getBoundingClientRect = () => ({ left: 0, right: 1440 });
     let mirrored = false;
-    const context = { AbortController, clearTimeout, setTimeout, queueMicrotask, performance, document: { addEventListener() {} }, getComputedStyle: () => ({ direction: mirrored ? 'rtl' : 'ltr' }), yugenBarLeft: () => { left += 1; } };
+
+    class HTMLElement {}
+
+    const context = { HTMLElement, AbortController, clearTimeout, setTimeout, queueMicrotask, performance, document: { addEventListener() {} }, getComputedStyle: () => ({ direction: mirrored ? 'rtl' : 'ltr' }), yugenBarLeft: () => { left += 1; } };
     context.window = context;
     vm.runInNewContext(read('src/offer-leaving.js'), context, { filename: 'src/offer-leaving.js' });
     const button = new Element('offer');
@@ -445,6 +448,38 @@ async function main() {
     queue.getBoundingClientRect = () => ({ left: 12, right: 48, width: 36 });
     context.offerCorner(button, player);
     assert(button.style.left === '56px' && button.style.right === 'auto', 'the button covers the title of a page written from the right');
+
+    // YouTube's "i" button comes and goes by its inline style, and ours makes room for it.
+    let changed = () => {};
+
+    let watching = false;
+    Object.assign(context, { MutationObserver: class { constructor(run) { changed = run; } observe() { watching = true; } disconnect() { watching = false; } } });
+    const card = Object.assign(new HTMLElement(), { isConnected: true, style: { display: 'none' } });
+    const question = new Element('offer');
+    question.classList.add('makes-room');
+    Object.defineProperty(question, 'parentElement', { value: { querySelector: (selector) => (selector === '.ytp-cards-button' ? card : null) } });
+    const end = context.offerUnderBar(question);
+    assert(watching && !question.classList.contains('beside-card'), 'the button made room for nothing');
+    card.style.display = '';
+    changed();
+    assert(question.classList.contains('beside-card'), 'the button covers the "i" button');
+    card.style.display = 'none';
+    changed();
+    assert(!question.classList.contains('beside-card'), 'the button kept its distance from nothing');
+    end();
+    assert(!watching, 'a button that left still watches the player');
+  }
+
+  // YouTube writes an inline style at every move of its playhead. Asked about inside :has(), each restyled the whole page.
+  for (const file of fs.readdirSync(path.join(__dirname, '../src')).filter((name) => name.endsWith('.css'))) {
+    const text = read(`src/${file}`);
+
+    for (let at = text.indexOf(':has('); at >= 0; at = text.indexOf(':has(', at + 1)) {
+      let end = at + 5;
+
+      for (let depth = 1; depth; end += 1) depth += { '(': 1, ')': -1 }[text[end]] || 0;
+      assert(!text.slice(at, end).includes('[style'), `${file} looks at inline styles inside ${text.slice(at, end)}`);
+    }
   }
 
   console.log('Offers regression passed.');

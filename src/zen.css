@@ -175,9 +175,10 @@ html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page.ytzt-hi
 }
 
 /* A compact watch page can keep the player here after dropping [theater].
-   Reserve the full stage until YouTube actually moves the player away. */
+   Reserve the full stage until YouTube actually moves the player away. In
+   theater the first line says so already, without a search for the player. */
 html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page ytd-watch-flexy[theater] #full-bleed-container,
-html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page ytd-watch-flexy #full-bleed-container:has(#movie_player:not(.ytp-player-minimized)) {
+html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page ytd-watch-flexy #full-bleed-container:not(:where([theater] *)):has(#movie_player:not(.ytp-player-minimized)) {
   anchor-name: --ytzt-stage;
   width: 100vw !important;
   max-width: 100vw !important;
@@ -187,7 +188,7 @@ html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page ytd-wat
 }
 
 html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page ytd-watch-flexy[theater] #player-full-bleed-container,
-html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page ytd-watch-flexy #player-full-bleed-container:has(#movie_player:not(.ytp-player-minimized)) {
+html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page ytd-watch-flexy #player-full-bleed-container:not(:where([theater] *)):has(#movie_player:not(.ytp-player-minimized)) {
   flex: none !important;
 }
 
@@ -218,7 +219,7 @@ html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page body > 
 html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page body > #player #movie_player:not(.ytp-player-minimized, .it-mini-player, body.efyt-mini-player *),
 html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page ytd-watch-flexy:not([theater]) #primary :is(#player, #player-container-outer, #player-container-inner),
 html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page ytd-watch-flexy[theater] :is(#player-theater-container, #player-full-bleed-container),
-html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page ytd-watch-flexy #player-full-bleed-container:has(#movie_player:not(.ytp-player-minimized)),
+html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page ytd-watch-flexy #player-full-bleed-container:not(:where([theater] *)):has(#movie_player:not(.ytp-player-minimized)),
 html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page ytd-watch-flexy :is(#player-container, #movie_player:not(.ytp-player-minimized, .it-mini-player, body.efyt-mini-player *)) {
   width: var(--ytzt-player-width) !important;
   min-width: 0 !important;
@@ -253,7 +254,7 @@ html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page :is(bod
 /* While it is pinned it lies over the page and the top bar, as it does without
    Yūgen: YouTube's own layer for theater would put the comments on top of it,
    and the bar would cover its close button. */
-html.ytzt-watch-page:not(:fullscreen, :-webkit-full-screen-ancestor) :is(body.efyt-mini-player #player-full-bleed-container, #player-full-bleed-container:has(#movie_player.it-mini-player)) {
+html.ytzt-watch-page:not(:fullscreen, :-webkit-full-screen-ancestor) :is(body.efyt-mini-player #player-full-bleed-container, #player-full-bleed-container:has(> #player-container > ytd-player > #container > #movie_player.it-mini-player)) {
   view-transition-name: none !important;
 }
 
@@ -306,8 +307,10 @@ html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page #movie_
   opacity: 0;
 }
 
+/* YouTube flags an open panel on the watch page, in the same step. Asked first, or every move of the playhead searches
+   the whole page, comments and all, for a panel that is not open. */
 html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page.ytzt-playlist-open ytd-watch-flexy:not([hidden]),
-html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page.ytzt-native-theater ytd-watch-flexy:not([hidden]):has(ytd-engagement-panel-section-list-renderer[visibility="ENGAGEMENT_PANEL_VISIBILITY_EXPANDED"]:not([hidden])),
+html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page.ytzt-native-theater ytd-watch-flexy[engagement-panel-expanded]:not([hidden]):has(ytd-engagement-panel-section-list-renderer[visibility="ENGAGEMENT_PANEL_VISIBILITY_EXPANDED"]:not([hidden])),
 html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page.ytzt-chat-open ytd-watch-flexy:not([hidden]) {
   --ytzt-player-width: calc(100vw - var(--ytzt-native-panel-width));
 }
@@ -407,7 +410,7 @@ html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page ytd-wat
    force the player into its compact controls. Reserve both halves of the
    stage so page content never shows through the engagement card margins. */
 html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page.ytzt-playlist-open ytd-watch-flexy[is-single-column]:not([hidden]),
-html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page.ytzt-native-theater ytd-watch-flexy[is-single-column]:not([hidden]):has(ytd-engagement-panel-section-list-renderer[visibility="ENGAGEMENT_PANEL_VISIBILITY_EXPANDED"]:not([hidden])),
+html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page.ytzt-native-theater ytd-watch-flexy[is-single-column][engagement-panel-expanded]:not([hidden]):has(ytd-engagement-panel-section-list-renderer[visibility="ENGAGEMENT_PANEL_VISIBILITY_EXPANDED"]:not([hidden])),
 html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page.ytzt-chat-open ytd-watch-flexy[is-single-column]:not([hidden]) {
   --ytzt-native-panel-width: 100vw;
   --ytzt-player-height: calc(var(--ytzt-stage-height) / 2);

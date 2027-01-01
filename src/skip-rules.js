@@ -71,8 +71,25 @@ function reach(places, before, now) {
   return places.back.some(met) || places.forward.some(met) ? only(places, (time) => !met(time)) : places;
 }
 
+// A press this close to a place on the timeline means that place, in px.
+const HOLD = 7;
+
+/**
+ * The place a press at `x` means, or null. Where a long video names one every few pixels, half of the way between two
+ * of them stays free, or there would be no going anywhere else.
+ * @param {SkipSpot[]} marks @param {SkipSpot[]} named In order. @param {number} x
+ */
+function near(marks, named, x) {
+  const after = named.findIndex((spot) => spot.x > x);
+  const sides = after < 0 ? named.slice(-1) : named.slice(Math.max(0, after - 1), after + 1);
+  const hold = sides.length > 1 ? Math.min(HOLD, (sides[1].x - sides[0].x) / 4) : HOLD;
+  const held = [...marks.filter((spot) => Math.abs(spot.x - x) <= HOLD), ...sides.filter((spot) => Math.abs(spot.x - x) <= hold)];
+
+  return held.sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0]?.time ?? null;
+}
+
 window.yugenSkipRules = {
-  NONE, skip, watch, undo, redo, reach, nudgeOf,
+  NONE, near, skip, watch, undo, redo, reach, nudgeOf,
   clear: (places, place) => ({ ...only(places, (time) => place !== undefined && time !== place), looking: false }),
   // The places that get a mark, the next to go back to last.
   marked: (places, duration) => (nudged(places, duration) ? places.back.slice(0, -1) : places.back)

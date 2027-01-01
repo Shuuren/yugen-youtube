@@ -15,10 +15,7 @@ const LINK = 1800;
 // The time of the place just left shows this long, as Back to timestamp does.
 const SHOWN = 6500;
 
-// A press this close to a chapter, a timestamp or a mark means that place. Pulled up off the timeline nothing
-// holds: YouTube's own fine seeking is there.
-const HOLD = 7;
-
+// Pulled up off the timeline no chapter, timestamp or mark holds: YouTube's own fine seeking is there.
 const PULLED = 24;
 
 // Timestamps from the comments hold only where there is room around them, or the whole timeline would.
@@ -56,6 +53,9 @@ window.createSkips = function createSkips(watch) {
 
   /** @type {{at: number, video: string, times: number[]}} */
   let known = { at: -Infinity, video: '', times: [] };
+
+  /** The timeline as it was measured last. A pointer over it asks at every move. @type {{look: string, times: number[], spot: (time: number) => number, named: SkipSpot[]}|null} */
+  let line = null;
 
   function media() {
     const player = document.querySelector('ytd-watch-flexy:not([hidden]) #movie_player');
@@ -336,19 +336,18 @@ window.createSkips = function createSkips(watch) {
       return;
     }
 
-    const spot = marks().spots(bar, now.video.duration);
-    const place = watch.active() ? near(event, now.video, bar, spot) : null;
+    const box = bar.getBoundingClientRect();
+    const place = watch.active() ? near(event, now.video, bar, box) : null;
 
     if (event.type === 'mouseup' && held) letGo(held.from, now.video, place);
 
     if (place === null || !(event.target instanceof Node)) return;
-    const box = bar.getBoundingClientRect();
     event.stopImmediatePropagation();
 
     // The next pixel, not the one before: rounded down, a chapter's first pixel is still the chapter before it.
     event.target.dispatchEvent(new MouseEvent(event.type, {
       bubbles: true, cancelable: true, composed: true, view: window, detail: event.detail, button: event.button, buttons: event.buttons,
-      clientX: Math.ceil(box.left + spot(place)), clientY: event.clientY, shiftKey: event.shiftKey
+      clientX: Math.ceil(box.left + measured(now.video, bar, box).spot(place)), clientY: event.clientY, shiftKey: event.shiftKey
     }));
   }
 
@@ -382,24 +381,26 @@ window.createSkips = function createSkips(watch) {
     }
   }
 
-  /** @param {MouseEvent} event @param {HTMLVideoElement} video @param {Element} bar @param {(time: number) => number} spot */
-  function near(event, video, bar, spot) {
-    const box = bar.getBoundingClientRect();
+  /** @param {HTMLVideoElement} video @param {Element} bar @param {DOMRect} box */
+  function measured(video, bar, box) {
+    const times = named(video, box.width);
+    const look = [box.width, video.duration, bar.querySelectorAll('.ytp-chapter-hover-container').length].join();
 
+    if (line?.look === look && line.times === times) return line;
+    const spot = marks().spots(bar, video.duration);
+    line = { look, times, spot, named: times.map((time) => ({ time, x: spot(time) })).sort((a, b) => a.x - b.x) };
+
+    return line;
+  }
+
+  /** @param {MouseEvent} event @param {HTMLVideoElement} video @param {Element} bar @param {DOMRect} box */
+  function near(event, video, bar, box) {
     // From where it was pressed: as it is pulled up, the timeline itself moves.
     if (!box.width || Math.abs(event.clientY - (held ? held.y : box.top + box.height / 2)) > PULLED) return null;
-    let best = null;
-    let least = HOLD;
+    const { spot, named: theirs } = measured(video, bar, box);
+    const mine = [...rules.marked(places, video.duration), ...places.forward].map((time) => ({ time, x: spot(time) }));
 
-    for (const time of [...rules.marked(places, video.duration), ...places.forward, ...named(video, box.width)]) {
-      const away = Math.abs(box.left + spot(time) - event.clientX);
-
-      if (away > least) continue;
-      least = away;
-      best = time;
-    }
-
-    return best;
+    return rules.near(mine, theirs, event.clientX - box.left);
   }
 
   /** @param {MouseEvent} event */
@@ -420,6 +421,7 @@ window.createSkips = function createSkips(watch) {
     shownUntil = 0;
     window.clearTimeout(timer);
     known = { at: -Infinity, video: '', times: [] };
+    line = null;
 
     view?.remove();
     drawn = '';

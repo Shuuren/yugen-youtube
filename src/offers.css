@@ -159,10 +159,11 @@ ytd-rich-grid-renderer:has(> .yugen-offer-spot) { position: relative; }
 /* YouTube's "i" button comes out in this corner on videos with info cards, 36 px wide and 8 px down: ours stands on its
    line. On the video there is no room past the edge, so the × has its place kept. A card itself takes the whole corner. */
 #movie_player > .yugen-offer.tucks { margin-right: 0; }
-#movie_player:has(.ytp-cards-button:not([style*="display: none"])) > .yugen-offer.makes-room { margin-right: 40px; }
-[dir="rtl"] #movie_player:has(.ytp-cards-button:not([style*="display: none"])) > .yugen-offer.makes-room { margin-right: 0; margin-left: 40px; }
-/* Our own questions wait while YouTube has something there: a card, or its Hide button on end screens. */
-#movie_player:has(.ytp-cards-teaser:not([style*="display: none"]), .ytp-ce-hide-button-container.ytp-ce-element-show) > .yugen-moment { opacity: 0; pointer-events: none; }
+#movie_player > .yugen-offer.makes-room.beside-card { margin-right: 40px; }
+[dir="rtl"] #movie_player > .yugen-offer.makes-room.beside-card { margin-right: 0; margin-left: 40px; }
+/* Our own questions wait while YouTube has something there: a card, or its Hide button on end screens. No rule here may
+   look at [style] inside :has(): YouTube writes one at every move of its playhead, and each would restyle the page. */
+#movie_player.ytp-cards-teaser-shown > .yugen-moment, #movie_player:has(.ytp-ce-hide-button-container.ytp-ce-element-show) > .yugen-moment { opacity: 0; pointer-events: none; }
 
 /* Never over an ad, and Yūgen's own not over a full screen. */
 #movie_player.ad-showing > .yugen-offer, :fullscreen .yugen-moment { visibility: hidden !important; }
