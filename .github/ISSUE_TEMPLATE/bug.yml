@@ -13,7 +13,7 @@ body:
     id: report
     attributes:
       label: Yūgen's report
-      description: Filled in when you come from Yūgen's menu, Help and about → Report on GitHub, opened on the YouTube page with the problem. It leaves out the video and your account.
+      description: Yūgen fills this in when you report from Help and about in its menu. It leaves out the video and your account.
       render: text
   - type: input
     id: browser

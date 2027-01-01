@@ -16,7 +16,7 @@
 
   const number = chrome.runtime?.getManifest?.().version || '';
 
-  version.textContent = `Version ${number}. Free and open source`;
+  version.textContent = `Version ${number}`;
 
   const links = { github, email };
   const [GITHUB, EMAIL] = [github.href, email.href];
@@ -67,7 +67,7 @@
 
     // The names are the form's own fields (.github/ISSUE_TEMPLATE/bug.yml).
     links.github.href = `${GITHUB}&browser=${encodeURIComponent(browser())}&report=${encodeURIComponent(report)}`;
-    links.email.href = `${EMAIL}&body=${encodeURIComponent(`What happened?\n\n\n\nPictures help.\n\n${browser()}\n${report}`)}`;
+    links.email.href = `${EMAIL}&body=${encodeURIComponent(`What happened?\n\n\n\n${browser()}\n${report}`)}`;
   }
 
   document.querySelector('[data-open="help"]')?.addEventListener('click', () => void fill());

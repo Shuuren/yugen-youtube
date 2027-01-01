@@ -10,7 +10,7 @@ Yūgen does not collect, send or sell any data. It has no server, no account, no
 
 **What it asks for.** `storage`, to save your settings, and access to `youtube.com`, the only site it runs on.
 
-**The report.** **Help and about → Report a problem** opens GitHub or your email app with a short text filled in: your settings, the page's layout, your browser, and which of a few known YouTube extensions share the page. It leaves out the video and your account. You see all of it, and nothing is sent until you send it. **Advanced → Copy report** makes a longer one for you to paste.
+**The report.** **Help and about → Report a problem** opens GitHub or your email app with your settings, browser, page layout and known YouTube extensions filled in. It leaves out the video and your account. Nothing is sent until you send it.
 
 Questions? [Open an issue](https://github.com/Shuuren/yugen-youtube/issues) or write to hi@renshu.me.
 

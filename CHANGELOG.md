@@ -2,10 +2,10 @@
 
 ## 1.1.4, January 1, 2027
 
-- Works with the small player in Enhancer for YouTube and ImprovedTube. Scrolling past the video used to stretch it over the whole page, so it looked stuck.
-- When a video ends, **Up next** stands on black again. The last frame used to stay behind it.
-- **Help and about** in the menu: report a problem on GitHub or by email in one press, with the details filled in, and find what's new and the website.
-- Yūgen's questions no longer get stuck on a page that was open while Yūgen updated.
+- **Help and about** in the menu: report a problem by email or on GitHub, and see what's new.
+- Fixed the small player from Enhancer for YouTube and ImprovedTube covering the page.
+- Fixed the last frame showing behind **Up next**.
+- Fixed Yūgen's questions getting stuck after an update.
 
 ## 1.1.3, January 1, 2027
 
