@@ -30,6 +30,7 @@
   /** @type {DecisionValues} */
   let values = { ...defaults };
   let ready = false;
+  let cut = false;
 
   /** @type {{asked: Record<string, number>, ignored: Record<string, number>, day: string, today: number}} */
   let memory = { asked: {}, ignored: {}, day: '', today: 0 };
@@ -39,6 +40,11 @@
 
   const day = () => new Date().toDateString();
 
+  // When Yūgen is updated, pages that were open keep this script but lose the
+  // storage: a write throws instead of failing later.
+  /** @param {chrome.storage.StorageArea} area @param {Record<string, *>} change */
+  const write = async (area, change) => area.set(change);
+
   /** @param {Partial<typeof memory>} [stored] */
   function recall(stored = {}) {
     memory = { asked: { ...stored.asked }, ignored: { ...stored.ignored }, day: stored.day || '', today: Number(stored.today) || 0 };
@@ -47,8 +53,22 @@
   /** @param {Partial<typeof memory>} change */
   function remember(change) {
     memory = { ...memory, ...change };
-    void local.set({ [MEMORY]: memory }).catch(() => {});
+    void write(local, { [MEMORY]: memory }).catch(() => {});
   }
+
+  // An answer could not be kept on such a page, so its questions leave and
+  // none is asked until it is loaded again. Everything else goes on working.
+  function retire() {
+    if (!ready || globalThis.chrome?.runtime?.id) return false;
+    ready = false;
+    cut = true;
+    tell([]);
+
+    return true;
+  }
+
+  // Before the question comes out or is pressed: this script is the first to hear of it.
+  for (const type of ['pointerover', 'pointerdown', 'focusin']) document.addEventListener(type, retire, { capture: true, passive: true });
 
   /** @type {Map<string, DecisionValues>} */
   const latest = new Map();
@@ -60,8 +80,7 @@
     const keys = Object.keys(change);
 
     for (const key of keys) latest.set(key, change);
-    void sync.set(change).catch((error) => {
-      console.error('[Yūgen] Could not save the decision.', error);
+    void write(sync, change).catch((error) => {
       const restore = keys.filter((key) => latest.get(key) === change);
 
       for (const key of restore) {
@@ -69,18 +88,23 @@
         window.yugenExtra?.(key, before[key] === true);
       }
 
+      if (retire()) return;
+      console.error('[Yūgen] Could not save the decision.', error);
+
       if (restore.length) tell(restore);
     });
   }
 
   // An Extra that is on needs no question: it was answered in the popup.
   /** @param {string} key */
-  const open = (key) => ready && values.extrasOffers === true && !values.decided.includes(key) && values[key] !== true;
+  const open = (key) => !retire() && ready && values.extrasOffers === true && !values.decided.includes(key) && values[key] !== true;
 
   window.yugenDecisions = {
     value: (key) => values[key],
     open,
     agrees(key, face) {
+      if (cut) return false;
+
       if (face === 'yes') return values[key] === true;
 
       if (face === 'kept' || face === 'stopped') return !open(key) && values[key] !== true;

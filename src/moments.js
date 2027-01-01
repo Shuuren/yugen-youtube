@@ -198,7 +198,8 @@
 
   function invited() {
     hints += 1;
-    void local.set({ [HINTS]: hints }).catch(() => {});
+    // Async, so that a page that lost its extension only loses the count (decisions.js).
+    void (async () => local.set({ [HINTS]: hints }))().catch(() => {});
   }
 
   function invite() {

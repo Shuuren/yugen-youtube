@@ -43,7 +43,7 @@ window.createTheaterCookie = function createTheaterCookie() {
   function keep(value) {
     if (origin !== null) return;
     origin = value;
-    void local?.set({ [THEATER_COOKIE_ORIGIN]: origin })?.catch?.(() => {});
+    void (async () => local?.set({ [THEATER_COOKIE_ORIGIN]: origin }))().catch(() => {});
   }
 
   /** @param {boolean} starting */

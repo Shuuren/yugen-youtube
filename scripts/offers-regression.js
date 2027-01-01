@@ -120,6 +120,7 @@ async function harness({ stored = {}, kept = {}, pathname = '/watch', search = '
       return button;
     },
     chrome: {
+      runtime: { id: 'yugen' },
       storage: {
         sync: {
           get: (defaults) => Promise.resolve({ ...defaults, ...sync }),
@@ -394,6 +395,26 @@ async function main() {
   left.offers[0].words.press('any');
   left.offers[0].words.gone();
   assert(!left.offers[0].root.isConnected && !left.native.classes.has('yugen-offer-stands-in') && left.sync.decided[0] === 'hideEndScreen', 'an answered button did not make way');
+
+  // Yūgen was updated while the page stayed open: nothing can be saved there. A question leaves, and none is asked.
+  for (const late of [false, true]) {
+    const cut = await harness();
+    await cut.tap(cut.press);
+    const [stuck] = cut.offers;
+
+    const throws = () => { throw new Error('Extension context invalidated.'); };
+
+    cut.context.chrome.storage.sync.set = throws;
+    cut.context.chrome.storage.local.set = throws;
+    cut.context.chrome.runtime.id = undefined;
+
+    if (late) stuck.words.press('this');
+    else cut.listeners.pointerover({ target: stuck.root });
+    await flush();
+    await flush();
+    assert(!stuck.root.isConnected, `a question stayed on a page that cannot save the answer (${late ? 'pressed' : 'pointed at'})`);
+    assert(cut.sync.hideEndScreen === undefined && !cut.context.yugenDecisions.value('hideEndScreen') && !cut.context.yugenDecisions.open('hideEndScreen'), 'a page that cannot save still asks');
+  }
 
   // The switch is a setting: saved, exported and on by default.
   assert(/id="extrasOffers"/.test(read('popup/popup.html')) && /extrasOffers: true/.test(read('popup/transfer.js')), 'the switch is missing from the popup or the settings file');
