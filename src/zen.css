@@ -239,9 +239,15 @@ html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page :is(bod
   height: var(--ytzt-player-height) !important;
   max-width: none !important;
   max-height: none !important;
-  top: 0 !important;
   left: 0 !important;
   object-fit: contain !important;
+}
+
+/* At the end YouTube moves the picture up, out of the player, and "Up next" or
+   its suggestions stand on black. Held in place, the last frame stayed behind
+   them. */
+html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page :is(body > #player, ytd-watch-flexy) #movie_player:not(.ended-mode, .ytp-player-minimized, .it-mini-player, body.efyt-mini-player *) video.html5-main-video {
+  top: 0 !important;
 }
 
 /* While it is pinned it lies over the page and the top bar, as it does without

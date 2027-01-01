@@ -2743,6 +2743,11 @@ async function testHeaderPerformanceAndInterruptions() {
   assert(/#movie_player\.ytp-autohide > \.ytp-tooltip:not\(\.ytp-tooltip-progress-bar-style\) \{\s*opacity: 0;/.test(css),
     'the playlist button\'s tooltip stays on the video after the controls hide');
 
+  // At the end YouTube moves the picture out of the player, so "Up next" stands on black.
+  for (const [rule] of (css + fs.readFileSync(path.join(__dirname, '..', 'src/mode-motion.css'), 'utf8')).matchAll(/[^{}]+\{[^{}]*\btop: 0 !important;[^{}]*\}/g)) {
+    assert(!/video\.html5-main-video \{/.test(rule) || /\.ended-mode/.test(rule), 'the last frame stays behind the end screen');
+  }
+
   // Enhancer for YouTube and ImprovedTube pin the video as a small player once you scroll past it.
   for (const [rule] of css.matchAll(/[^{}]+\{[^{}]*(?<!-)\bwidth: var\(--ytzt-player-width\) !important;/g)) {
     for (const line of rule.split('\n').filter((part) => /#movie_player:not\(/.test(part) && !/:has\(#movie_player[^)]*\)\),$/.test(part))) {
