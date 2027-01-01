@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.4, January 1, 2027
 
 - Works with the small player in Enhancer for YouTube and ImprovedTube. Scrolling past the video used to stretch it over the whole page, so it looked stuck.
 - When a video ends, **Up next** stands on black again. The last frame used to stay behind it.

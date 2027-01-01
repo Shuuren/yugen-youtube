@@ -337,13 +337,6 @@ a.row {
   border-radius: 10px;
 }
 
-.group-note {
-  margin: 8px 12px 0;
-  color: var(--content-tertiary);
-  font-size: 12px;
-  line-height: 1.45;
-}
-
 /* A row that both toggles and opens: the switch toggles, the rest opens. */
 .nav-hit {
   position: absolute;
