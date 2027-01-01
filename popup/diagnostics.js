@@ -46,7 +46,7 @@
       await navigator.clipboard.writeText(await report());
       say('Report copied.');
     } catch {
-      say('Could not copy. Use Download report instead.');
+      say('Could not copy. Download it instead.');
     }
   });
 
@@ -64,19 +64,19 @@
     checks.hidden = !page?.watchPage;
 
     if (!page) {
-      tabState.textContent = inTab ? 'Open the popup from a YouTube tab to check.' : 'Open a YouTube video to check page health.';
+      tabState.textContent = inTab ? 'Open this menu on a YouTube video to check.' : 'Open a YouTube video to check.';
 
       return;
     }
 
     if (!page.watchPage) {
-      tabState.textContent = 'Open a video to check the watch page.';
+      tabState.textContent = 'Open a YouTube video to check.';
 
       return;
     }
 
     const missing = page.checks.filter((check) => check.required && !check.found).length;
-    tabState.textContent = missing ? `${missing} required ${missing === 1 ? 'element' : 'elements'} missing. YouTube may have changed.` :
+    tabState.textContent = missing ? `${missing} missing. YouTube may have changed` :
       `All checks passed. Yūgen mode is ${page.zen ? 'on' : 'off'}.`;
 
     for (const check of page.checks) {

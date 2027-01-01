@@ -15,8 +15,8 @@
       {
         key: 'hideHomeFeed',
         group: 'browse',
-        title: 'Hide the Home feed',
-        detail: 'Home opens empty. Search still works',
+        title: 'Hide Home feed',
+        detail: 'Videos on the Home page',
         hide: ['ytd-browse[page-subtype="home"] ytd-rich-grid-renderer'],
         probe: 'ytd-browse[page-subtype="home"]'
       },
@@ -24,13 +24,13 @@
         key: 'homeToSubscriptions',
         group: 'browse',
         title: 'Open Subscriptions instead of Home',
-        detail: 'The logo and Home go to your subscriptions'
+        detail: 'From the logo and the Home button'
       },
       {
         key: 'hideShorts',
         group: 'browse',
         title: 'Hide Shorts',
-        detail: 'Shelves, results and the Shorts link',
+        detail: 'On Home, in search and in the sidebar',
         // The full guide's Shorts row has no link to match, only a localized
         // title, so its rule only works in English. The mini guide and the
         // feeds match by link.
@@ -49,7 +49,7 @@
         key: 'hideExplore',
         group: 'browse',
         title: 'Hide Explore',
-        detail: 'Music, Movies, Gaming and more',
+        detail: 'Music, Gaming, News and more',
         // YouTube now keeps the whole sidebar in one section, so these are matched row by row. Hiding the section took Home with it.
         // The two channels are YouTube's own Music and Live. Live is not shown in every country.
         hide: [
@@ -62,7 +62,7 @@
         key: 'hideMoreFromYouTube',
         group: 'browse',
         title: 'Hide More from YouTube',
-        detail: 'Premium, Studio, Music and Kids links',
+        detail: 'Premium, Studio, Music and Kids',
         hide: [
           'ytd-guide-section-renderer:has(a[href="/premium"]):not(:has(a[href="/"]))',
           'ytd-guide-entry-renderer:has(a:is([href="/premium"], [href="/labs"], [href^="https://studio.youtube.com"], [href^="https://music.youtube.com"], [href^="https://www.youtubekids.com"], [href^="https://tv.youtube.com"]))'
@@ -73,7 +73,7 @@
         key: 'hideNotifications',
         group: 'browse',
         title: 'Hide notifications',
-        detail: 'The bell and its count',
+        detail: 'The bell in the top bar',
         hide: ['ytd-notification-topbar-button-renderer'],
         probe: 'ytd-masthead'
       },
@@ -81,7 +81,7 @@
         key: 'hideComments',
         group: 'watch',
         title: 'Hide comments',
-        detail: 'Below the video and in the Comments panel',
+        detail: 'Under and beside the video',
         hide: [
           'ytd-watch-flexy ytd-comments#comments',
           'ytd-engagement-panel-section-list-renderer[target-id="engagement-panel-comments-section"]'
@@ -91,8 +91,8 @@
       {
         key: 'hideDescription',
         group: 'watch',
-        title: 'Hide the description',
-        detail: 'The box with views, date and the description',
+        title: 'Hide description',
+        detail: 'Views, date and text under the video',
         hide: ['ytd-watch-metadata #description'],
         probe: 'ytd-watch-flexy'
       },
@@ -101,7 +101,7 @@
         key: 'hideRelated',
         group: 'watch',
         title: 'Hide recommendations',
-        detail: 'Beside the video. The queue and live chat stay',
+        detail: 'Videos beside the player',
         hide: ['ytd-watch-flexy #related', 'ytd-watch-flexy ytd-watch-next-secondary-results-renderer'],
         probe: 'ytd-watch-flexy'
       },
@@ -110,7 +110,7 @@
         key: 'hideMixes',
         group: 'watch',
         title: 'Hide Mixes',
-        detail: 'Endless Mix playlists in suggestions and search',
+        detail: 'Playlists made by YouTube',
         hide: [
           'ytd-radio-renderer',
           'ytd-compact-radio-renderer',
@@ -123,7 +123,7 @@
         key: 'hideMerch',
         group: 'watch',
         title: 'Hide shopping and donations',
-        detail: 'Merch, tickets, offers and fundraisers',
+        detail: 'Merch, tickets and fundraisers',
         hide: [
           'ytd-merch-shelf-renderer',
           'ytd-ticket-shelf-renderer',
@@ -135,8 +135,8 @@
       {
         key: 'hideEndScreen',
         group: 'player',
-        title: 'Hide the end screen',
-        detail: 'Suggested videos when a video ends and in its last seconds',
+        title: 'Hide end screen',
+        detail: 'Suggested videos at the end',
         hide: ['#movie_player .ytp-ce-element', '#movie_player .html5-endscreen', '#movie_player .ytp-modern-videowall-still', '#movie_player .ytp-ce-hide-button-container'],
         probe: '#movie_player'
       },
@@ -144,7 +144,7 @@
         key: 'hideInfoCards',
         group: 'player',
         title: 'Hide info cards',
-        detail: 'The card teasers that slide in during a video',
+        detail: 'Links that slide in during a video',
         hide: ['#movie_player .ytp-cards-button', '#movie_player .ytp-cards-teaser'],
         probe: '#movie_player'
       },
@@ -152,7 +152,7 @@
         key: 'disableAutoplay',
         group: 'player',
         title: 'Turn off autoplay',
-        detail: 'The next video waits until you choose it'
+        detail: 'Stops the next video from starting'
       }
     ]
   };

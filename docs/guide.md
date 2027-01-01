@@ -39,7 +39,7 @@ Choose which other distractions to hide.
 
 ![Shorts, notifications, the Home feed, Mixes and comments leave YouTube one by one.](images/guide/extras.webp)
 
-Yūgen asks about them where they are, so you don't have to look for them. Put the pointer on the comments and choose **Hide** or **Keep**. Hide an end screen, and it asks if it should always do that. Either answer is the end of it, and a question you ignore three times stops too. Press the **×** to stop one of them, or all of them. **Decide as you browse** in Extras turns them on again.
+Yūgen also asks as you browse. Point at the comments and choose **Hide** or **Keep**. Press **×** to stop a question, or all of them. **Ask while I browse** in Extras turns them on again.
 
 ## Settings
 

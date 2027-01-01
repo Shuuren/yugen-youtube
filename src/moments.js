@@ -31,11 +31,11 @@
 
   /** @type {Record<string, {ask: string, done: string, kept: string, about: string, change?: DecisionValues, otherwise?: DecisionValues}>} */
   const QUESTIONS = {
-    startInTheater: { ask: 'Always start in theater?', done: 'Starts in theater', kept: 'YouTube decides', about: 'theater', change: { autoZen: true, startupMode: 'theater', theaterOnLoad: true }, otherwise: { autoZen: false } },
-    startInYugen: { ask: 'Always start in Yūgen?', done: 'Starts in Yūgen', kept: `${SHIFT_T} brings it back`, about: 'Yūgen mode', change: { autoZen: true, startupMode: 'zen', theaterOnLoad: true } },
-    useT: { ask: `Use ${T} for Yūgen?`, done: `${T} turns on Yūgen`, kept: `It stays ${SHIFT_T}`, about: 'the T key', change: { zenShortcut: 't' } },
-    keepTopBar: { ask: 'Keep the top bar?', done: 'Top bar stays', kept: 'Shows at the top edge', about: 'the top bar', change: { hideHeader: false } },
-    keepLiveChat: { ask: 'Keep live chat open?', done: 'Live chat stays open', kept: 'Closed on start', about: 'live chat', change: { hideLiveChat: false } },
+    startInTheater: { ask: 'Always start in theater?', done: 'Starts in theater', kept: 'Starts as usual', about: 'theater', change: { autoZen: true, startupMode: 'theater', theaterOnLoad: true }, otherwise: { autoZen: false } },
+    startInYugen: { ask: 'Always start in Yūgen?', done: 'Starts in Yūgen', kept: `${SHIFT_T} turns on Yūgen`, about: 'Yūgen mode', change: { autoZen: true, startupMode: 'zen', theaterOnLoad: true } },
+    useT: { ask: `Use ${T} for Yūgen?`, done: `${T} turns on Yūgen`, kept: `Yūgen stays on ${SHIFT_T}`, about: 'the T key', change: { zenShortcut: 't' } },
+    keepTopBar: { ask: 'Keep the top bar?', done: 'Top bar stays', kept: 'Point at the top to show it', about: 'the top bar', change: { hideHeader: false } },
+    keepLiveChat: { ask: 'Keep live chat open?', done: 'Live chat stays open', kept: 'Live chat closes on start', about: 'live chat', change: { hideLiveChat: false } },
     closeLiveChat: { ask: 'Always close live chat?', done: 'Live chat stays closed', kept: 'Live chat stays open', about: 'live chat in theater', change: { closeChatInTheater: true } },
     keepVideoReturn: { ask: 'Keep Back to video?', done: 'Back to video stays', kept: 'Back to video is off', about: 'Back to video', otherwise: { videoReturnEnabled: false } },
     keepTimeReturn: { ask: 'Keep Back to timestamp?', done: 'Back to timestamp stays', kept: 'Back to timestamp is off', about: 'Back to timestamp', otherwise: { timeReturnEnabled: false } }
@@ -112,7 +112,7 @@
     if (name === 'try') return { ask: 'Yūgen mode', done: '', kept: '', about: 'Yūgen mode', choices: ['Try', ''] };
     const { ask: line, done, kept, about } = QUESTIONS[name];
 
-    return { ask: line, done, about, choices: ['Yes', 'No'], kept: name === 'startInYugen' && decisions.value('zenShortcut') === 't' ? `${T} brings it back` : kept };
+    return { ask: line, done, about, choices: ['Yes', 'No'], kept: name === 'startInYugen' && decisions.value('zenShortcut') === 't' ? `${T} turns on Yūgen` : kept };
   }
 
   const mayInvite = (follows = false) => decisions.may('startInYugen', { daily: !follows }) && hints < HINT_LIMIT && !isYugen() && location.pathname === '/watch';

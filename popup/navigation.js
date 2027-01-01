@@ -178,7 +178,7 @@ function updateSettingsSummary(settings) {
     settings.animateReturns && 'return buttons'].filter(Boolean);
 
   const partList = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts.at(-1) : parts[0];
-  setText('motion-help', !settings.animations ? 'Off' : parts.length === 4 ? 'Mode changes, panels and more' : parts.length ? 'Only ' + partList : 'None enabled');
+  setText('motion-help', !settings.animations ? 'Off' : parts.length === 4 ? 'Modes, panels and buttons' : parts.length ? 'Only ' + partList : 'None');
   const extrasOn = (globalThis.YUGEN_EXTRAS?.items || []).filter((item) => /** @type {Record<string, unknown>} */ (settings)[item.key] === true).length;
   setText('extras-value', extrasOn ? `${extrasOn} on` : 'Shorts, comments, autoplay and more');
   setText('timestamp-value', settings.timeReturnEnabled ? RETURN_LABELS[settings.timeReturn] || 'On video' : 'Off');
@@ -213,7 +213,7 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 function showReduceMotion() {
   setText('motion-master-help', reduceMotion.matches
     ? 'Paused by system Reduce Motion setting'
-    : 'Turn off for instant transitions');
+    : 'All of Yūgen’s motion');
   document.getElementById('motion-parts')?.classList.toggle('overridden', reduceMotion.matches);
 }
 

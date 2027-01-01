@@ -45,8 +45,8 @@
             </div>
             <div class="card">
               <label class="row">
-                <span class="text"><strong>Load videos in theater<button type="button" class="info-mark" aria-label="About Load videos in theater" aria-expanded="false" aria-controls="theater-load-info"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7"/><path d="M8 7.2v4M8 4.7v.1"/></svg></button></strong><small>The page doesn't jump as a video opens</small></span>
-                <span class="info-bubble" id="theater-load-info" role="tooltip" hidden>Turns on YouTube's own theater setting, the one its theater button saves, so videos open in theater from the first frame. Turning this or auto-start off puts your previous setting back. It lasts until you close the browser.</span>
+                <span class="text"><strong>Load videos in theater<button type="button" class="info-mark" aria-label="About Load videos in theater" aria-expanded="false" aria-controls="theater-load-info"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7"/><path d="M8 7.2v4M8 4.7v.1"/></svg></button></strong><small>Stops the page from jumping</small></span>
+                <span class="info-bubble" id="theater-load-info" role="tooltip" hidden>Uses YouTube's own theater setting until you close the browser.</span>
                 <input type="checkbox" id="theaterOnLoad" role="switch">
               </label>
             </div>
@@ -66,7 +66,7 @@
               <div class="row nav split">
                 <button type="button" class="nav-hit" data-open="recommendations" aria-label="Recommendations options"></button>
                 <span class="ico" aria-hidden="true"><svg viewBox="0 0 16 16"><rect x="2.5" y="3" width="5" height="4" rx="1"/><rect x="2.5" y="9" width="5" height="4" rx="1"/><path d="M10 4h3.5M10 10h3.5"/></svg></span>
-                <span class="text"><strong>Recommendations</strong><small>Their side space stays empty</small></span>
+                <span class="text"><strong>Recommendations</strong><small>Videos beside the player</small></span>
                 <input type="checkbox" id="hideRecommendations" role="switch" aria-label="Hide recommendations">
                 <svg class="chev" viewBox="0 0 7 12" aria-hidden="true"><path d="M1 1l5 5-5 5"/></svg>
               </div>
@@ -106,7 +106,7 @@
             <div class="row nav split">
               <button type="button" class="nav-hit" data-open="motion" aria-label="Animation options"></button>
               <span class="ico" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M2.5 8c2-4 4-4 5.5 0s3.5 4 5.5 0"/></svg></span>
-              <span class="text"><strong>Animations</strong><small id="motion-help">Mode changes, panels and more</small></span>
+              <span class="text"><strong>Animations</strong><small id="motion-help">Modes, panels and buttons</small></span>
               <input type="checkbox" id="animations" role="switch" aria-label="Animations">
               <svg class="chev" viewBox="0 0 7 12" aria-hidden="true"><path d="M1 1l5 5-5 5"/></svg>
             </div>
@@ -127,7 +127,7 @@
           <div class="card">
             <button type="button" class="row nav" data-open="advanced">
               <span class="ico" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 5h6M12 5h1M3 11h1M7 11h6"/><circle cx="10.5" cy="5" r="1.5"/><circle cx="5.5" cy="11" r="1.5"/></svg></span>
-              <span class="text"><strong>Advanced</strong><small>Export, import, reset and diagnostics</small></span>
+              <span class="text"><strong>Advanced</strong><small>Export, import and reset</small></span>
               <svg class="chev" viewBox="0 0 7 12" aria-hidden="true"><path d="M1 1l5 5-5 5"/></svg>
             </button>
           </div>
@@ -169,17 +169,17 @@
           <div class="preview-scene x-stage" id="extras-scene" tabindex="0" hidden>
           </div>
           <p class="preview-feedback" id="preview-feedback" role="status" aria-live="polite">
-            Sample layout. Preview actions do not change your settings.
+            Preview only. Your settings stay the same.
           </p>
         </section>
           <div class="page" data-page="topbar" data-title="Top bar" data-preview="layout" hidden>
             <div class="card">
               <label class="row">
-                <span class="text"><strong>Hide top bar</strong><small>Lets the video fill the window height</small></span>
+                <span class="text"><strong>Hide top bar</strong><small>More room for the video</small></span>
                 <input type="checkbox" data-mirror="hideHeader" role="switch">
               </label>
               <label class="row">
-                <span class="text"><strong>Reveal top bar</strong><small>Hover the top or scroll down</small><small class="hint"><kbd>/</kbd> opens Search any time</small></span>
+                <span class="text"><strong>Reveal top bar</strong><small>Point at the top or scroll down</small><small class="hint"><kbd>/</kbd> opens Search any time</small></span>
                 <input type="checkbox" id="revealHeaderOnHover" role="switch">
               </label>
             </div>
@@ -187,7 +187,7 @@
           <div class="page" data-page="recommendations" data-title="Recommendations" data-preview="layout" hidden>
             <div class="card">
               <label class="row">
-                <span class="text"><strong>Hide recommendations</strong><small>Their side space stays empty</small></span>
+                <span class="text"><strong>Hide recommendations</strong><small>Videos beside the player</small></span>
                 <input type="checkbox" data-mirror="hideRecommendations" role="switch">
               </label>
             </div>
@@ -195,11 +195,11 @@
           <div class="page" data-page="chat" data-title="Live chat" data-preview="layout" hidden>
             <div class="card">
               <label class="row">
-                <span class="text"><strong>Close live chat on start</strong><small>In Yūgen mode. A chat you reopen stays open</small></span>
+                <span class="text"><strong>Close live chat on start</strong><small>In Yūgen mode</small></span>
                 <input type="checkbox" data-mirror="hideLiveChat" role="switch">
               </label>
               <label class="row">
-                <span class="text"><strong>Close it in theater too</strong><small>YouTube's theater mode</small></span>
+                <span class="text"><strong>Close it in theater mode too</strong></span>
                 <input type="checkbox" id="closeChatInTheater" role="switch">
               </label>
             </div>
@@ -208,7 +208,7 @@
             <div class="extras-groups" id="extras-list">
               <div class="card">
                 <label class="row">
-                  <span class="text"><strong>Decide as you browse</strong><small>Asks once, where it matters</small></span>
+                  <span class="text"><strong>Ask while I browse</strong><small>Hide or keep things where you see them</small></span>
                   <input type="checkbox" id="extrasOffers" role="switch">
                 </label>
                 <button type="button" class="row action" id="offers-again" hidden>
@@ -225,11 +225,11 @@
               <div class="card">
                 <button type="button" class="row action" id="export-settings">
                   <span class="ico" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg></span>
-                  <span class="text"><strong>Export settings</strong><small>Yūgen settings only, no YouTube data</small></span>
+                  <span class="text"><strong>Export settings</strong><small>Saves them to a file</small></span>
                 </button>
                 <button type="button" class="row action" id="import-settings">
                   <span class="ico" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 10.5v-8M4.5 6 8 2.5 11.5 6M3 13.5h10"/></svg></span>
-                  <span class="text"><strong>Import settings</strong><small id="import-hint">Opens in a new tab to choose a file</small></span>
+                  <span class="text"><strong>Import settings</strong><small id="import-hint">Opens in a new tab</small></span>
                 </button>
               </div>
               <input type="file" id="import-file" accept=".json,application/json" aria-label="Settings file" hidden>
@@ -266,7 +266,7 @@
               <div class="card">
                 <button type="button" class="row action" id="copy-report">
                   <span class="ico" aria-hidden="true"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-1h-8v8h1"/></svg></span>
-                  <span class="text"><strong>Copy report</strong><small>Settings and layout only, no video or account</small></span>
+                  <span class="text"><strong>Copy report</strong><small>Leaves out the video and your account</small></span>
                 </button>
                 <button type="button" class="row action" id="download-report">
                   <span class="ico" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg></span>
@@ -344,15 +344,15 @@
               </legend>
               <div class="card list">
                 <label class="row option">
-                  <span class="text"><strong>In player</strong><small>Opens from the playlist button in the player</small></span>
+                  <span class="text"><strong>In player</strong><small>Opens beside the video</small></span>
                   <input type="radio" name="playlistLocation" value="card">
                 </label>
                 <label class="row option">
-                  <span class="text"><strong>On page</strong><small>Stays below the video</small></span>
+                  <span class="text"><strong>On page</strong><small>Under the video</small></span>
                   <input type="radio" name="playlistLocation" value="page">
                 </label>
                 <label class="row option">
-                  <span class="text"><strong>Hidden</strong><small>No queue or playlist in Yūgen mode</small></span>
+                  <span class="text"><strong>Hidden</strong><small>Not shown in Yūgen mode</small></span>
                   <input type="radio" name="playlistLocation" value="hidden">
                 </label>
               </div>
@@ -374,12 +374,12 @@
                 </label>
               </div>
             </fieldset>
-            <p class="page-note">Esc leaves Yūgen mode the way you entered it.</p>
+            <p class="page-note">Esc leaves Yūgen mode</p>
           </div>
           <div class="page" data-page="motion" data-title="Animations" data-preview="layout" hidden>
             <div class="card">
               <label class="row" data-demo-part="all">
-                <span class="text"><strong>Animations</strong><small id="motion-master-help">Turn off for instant transitions</small></span>
+                <span class="text"><strong>Animations</strong><small id="motion-master-help">All of Yūgen’s motion</small></span>
                 <input type="checkbox" data-mirror="animations" role="switch">
               </label>
             </div>
@@ -389,7 +389,7 @@
               </legend>
               <div class="card">
                 <label class="row" data-demo-part="modes">
-                  <span class="text"><strong>Mode changes</strong><small>Default view, theater and Yūgen mode</small></span>
+                  <span class="text"><strong>Mode changes</strong><small>Default, theater and Yūgen</small></span>
                   <input type="checkbox" id="animateModes" role="switch">
                 </label>
                 <label class="row" data-demo-part="panels">
@@ -397,11 +397,11 @@
                   <input type="checkbox" id="animatePanels" role="switch">
                 </label>
                 <label class="row" data-demo-part="topbar">
-                  <span class="text"><strong>Top bar</strong><small>Slide-in on scroll and the Search hint</small></span>
+                  <span class="text"><strong>Top bar</strong><small>Slides in and out</small></span>
                   <input type="checkbox" id="animateTopBar" role="switch">
                 </label>
                 <label class="row" data-demo-part="returns">
-                  <span class="text"><strong>Return buttons</strong><small>Back to video, timestamps and smooth scroll</small></span>
+                  <span class="text"><strong>Return buttons</strong><small>Back to video and Back to timestamp</small></span>
                   <input type="checkbox" id="animateReturns" role="switch">
                 </label>
               </div>
@@ -412,7 +412,7 @@
               <div class="row nav split">
                 <button type="button" class="nav-hit" data-open="back-video" aria-label="Back to video options"></button>
                 <span class="ico" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 12.5v-9M4.5 7 8 3.5 11.5 7"/></svg></span>
-                <span class="text"><strong>Back to video</strong><small>When the video is out of view</small></span>
+                <span class="text"><strong>Back to video</strong><small>Returns from the comments</small></span>
                 <input type="checkbox" id="videoReturnEnabled" role="switch" aria-label="Back to video">
                 <svg class="chev" viewBox="0 0 7 12" aria-hidden="true"><path d="M1 1l5 5-5 5"/></svg>
               </div>
@@ -428,7 +428,7 @@
           <div class="page" data-page="back-video" data-parent="refinements" data-title="Back to video" data-preview="layout" hidden>
             <div class="card">
               <label class="row" data-demo-part="returns">
-                <span class="text"><strong>Back to video</strong><small>Its label shows on your first few videos, then just the arrow</small></span>
+                <span class="text"><strong>Back to video</strong><small>Returns to the player from the comments</small></span>
                 <input type="checkbox" data-mirror="videoReturnEnabled" role="switch">
               </label>
             </div>
@@ -436,7 +436,7 @@
           <div class="page" data-page="timestamp" data-parent="refinements" data-title="Back to timestamp" data-preview="motion" hidden>
             <div class="card">
               <label class="row">
-                <span class="text"><strong>Back to timestamp</strong><small>Return after a timestamp or chapter jump</small></span>
+                <span class="text"><strong>Back to timestamp</strong><small>Undo a jump to another part of the video</small></span>
                 <input type="checkbox" data-mirror="timeReturnEnabled" role="switch">
               </label>
             </div>
@@ -446,11 +446,11 @@
               </legend>
               <div class="card list">
                 <label class="row option">
-                  <span class="text"><strong>On video</strong><small>Button above the player timeline</small></span>
+                  <span class="text"><strong>On video</strong><small>Above the timeline</small></span>
                   <input type="radio" name="timeReturn" value="video">
                 </label>
                 <label class="row option">
-                  <span class="text"><strong>Inline</strong><small>Next to the comment or in the panel header</small></span>
+                  <span class="text"><strong>Inline</strong><small>Beside the timestamp you pressed</small></span>
                   <input type="radio" name="timeReturn" value="inline">
                 </label>
                 <label class="row option">

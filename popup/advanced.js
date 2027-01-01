@@ -58,7 +58,7 @@
 
   document.getElementById('export-settings')?.addEventListener('click', () => {
     download('yugen-settings.json', transfer.exportSettings(window.getPopupSettings()));
-    say('Settings exported to Downloads.');
+    say('Settings saved to Downloads.');
   });
 
   document.getElementById('import-settings')?.addEventListener('click', () => {
@@ -89,7 +89,7 @@
       const count = transfer.settingDifferences(window.getPopupSettings(), next);
 
       if (!count) {
-        say('File matches your current settings.');
+        say('These are already your settings.');
 
         return;
       }
@@ -100,7 +100,7 @@
       say('');
       document.getElementById('import-apply')?.focus();
     } catch (error) {
-      say(error instanceof SyntaxError ? 'Not a valid JSON file. Choose a file exported by Yūgen.' :
+      say(error instanceof SyntaxError ? 'Choose a settings file from Yūgen.' :
         error instanceof Error ? error.message : 'Could not read this file.');
     }
   });
@@ -123,7 +123,7 @@
 
     const counts = await chrome.storage.local.get(window.yugenOffers.counts);
 
-    if (!Object.keys(counts).length && !transfer.settingDifferences(window.getPopupSettings(), defaults)) say('Already using default settings.');
+    if (!Object.keys(counts).length && !transfer.settingDifferences(window.getPopupSettings(), defaults)) say('These are already the defaults.');
     else await replace(defaults, 'Default settings restored.', counts);
   });
 
