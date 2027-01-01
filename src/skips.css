@@ -69,6 +69,8 @@
 /* YouTube's tooltip: the words and a key. */
 .yugen-skips-tip { position: absolute; z-index: 1003; display: flex; align-items: center; gap: 5px; padding: 5px 9px; border-radius: 8px; background: #1c1c1de6; color: #eee; font: 500 13px/15px Roboto, Arial, sans-serif; white-space: nowrap; direction: ltr; pointer-events: none; opacity: 0; transition: opacity 130ms linear; }
 .yugen-skips-tip.in { opacity: 1; transition: opacity 250ms cubic-bezier(.4, 0, .2, 1); }
+/* It goes with the controls it is about, also from under a pointer that rests. */
+#movie_player.ytp-autohide > .yugen-skips-tip { opacity: 0; }
 .yugen-skips-tip kbd { box-sizing: border-box; min-width: 17px; height: 17px; padding: 0 3px; border: 1px solid #ffffff4d; border-radius: 4px; color: #fff; font: 500 12px/15px Roboto, Arial, sans-serif; text-align: center; }
 
 /* What a key just did, in the middle, as YouTube shows its own. */

@@ -339,19 +339,7 @@ window.createSkips = function createSkips(watch) {
     const spot = marks().spots(bar, now.video.duration);
     const place = watch.active() ? near(event, now.video, bar, spot) : null;
 
-    if (event.type === 'mouseup' && held) {
-      const { from } = held;
-      held = null;
-      exact = place;
-      marks().hold(false);
-      asked = { from, until: performance.now() + PRESS, link: false };
-      // YouTube had already gone there while it was dragged.
-      window.setTimeout(() => {
-        if (asked?.from !== from || media()?.video !== now.video) return;
-        asked = null;
-        land(now.video, from, now.video.currentTime, false);
-      }, 250);
-    }
+    if (event.type === 'mouseup' && held) letGo(held.from, now.video, place);
 
     if (place === null || !(event.target instanceof Node)) return;
     const box = bar.getBoundingClientRect();
@@ -362,6 +350,36 @@ window.createSkips = function createSkips(watch) {
       bubbles: true, cancelable: true, composed: true, view: window, detail: event.detail, button: event.button, buttons: event.buttons,
       clientX: Math.ceil(box.left + spot(place)), clientY: event.clientY, shiftKey: event.shiftKey
     }));
+  }
+
+  /** The timeline was let go: what it seeks now is one skip, from where it was pressed. @param {number} from @param {HTMLVideoElement} video @param {number|null} place */
+  function letGo(from, video, place) {
+    held = null;
+    exact = place;
+    marks().hold(false);
+    asked = { from, until: performance.now() + PRESS, link: false };
+    // YouTube had already gone there while it was dragged.
+    window.setTimeout(() => {
+      if (asked?.from !== from || media()?.video !== video) return;
+      asked = null;
+      land(video, from, video.currentTime, false);
+    }, 250);
+  }
+
+  /** A finger that drags sends no mouse events. YouTube holds at chapters for it. @param {TouchEvent} event */
+  function onTouch(event) {
+    if (!event.isTrusted) return;
+    const now = media();
+
+    if (event.type === 'touchstart') {
+      const on = event.target instanceof Element && event.target.closest('.ytp-progress-bar') && !view?.has(event.target);
+
+      if (now && on && !inAd(now.player)) held = { from: now.video.currentTime, y: event.touches[0]?.clientY || 0 };
+    } else if (held && now) {
+      letGo(held.from, now.video, null);
+    } else {
+      held = null;
+    }
   }
 
   /** @param {MouseEvent} event @param {HTMLVideoElement} video @param {Element} bar @param {(time: number) => number} spot */
@@ -412,6 +430,8 @@ window.createSkips = function createSkips(watch) {
       // Before YouTube's own listeners, which seek at once.
       window.addEventListener('keydown', onKey, true);
       window.addEventListener('click', onClick, true);
+
+      for (const type of ['touchstart', 'touchend', 'touchcancel']) window.addEventListener(type, /** @type {EventListener} */ (onTouch), { capture: true, passive: true });
 
       for (const type of ['mousedown', 'mousemove', 'mouseup']) window.addEventListener(type, /** @type {EventListener} */ (onTimeline), true);
       document.addEventListener('seeking', onSeeking, true);

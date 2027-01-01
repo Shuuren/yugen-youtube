@@ -126,6 +126,7 @@ function harness({ platform = 'MacIntel', links = [], active = true } = {}) {
 
       return event;
     },
+    touch: (type) => send(type, { type, isTrusted: true, target: bar, touches: [{ clientY: 803 }] }),
     click: (target) => send('click', { isTrusted: true, target })
   };
 }
@@ -277,15 +278,38 @@ function testTimeline() {
   assert(page.look().back.length <= 2 && near(page.video.time, 304), 'a drag is not one skip');
 }
 
+function testTouch() {
+  const page = harness();
+  page.video.time = 100;
+  page.play(6);
+  page.touch('touchstart');
+  page.video.currentTime = 300;
+  page.video.currentTime = 500;
+  assert(!page.look().back.length, 'a finger left a mark before it was lifted');
+  page.touch('touchend');
+  page.video.currentTime = 600;
+  page.wait(300);
+  assert(page.look().back.length === 1 && near(page.look().back[0], 106), 'a finger that drags the timeline is no skip');
+  page.play(6);
+  page.touch('touchstart');
+  page.video.currentTime = 200;
+  page.touch('touchcancel');
+  page.wait(300);
+  page.play(1);
+  assert(page.look().back.length === 2, 'a finger taken away by the browser left the timeline held');
+}
+
 function testWiring() {
   const manifest = JSON.parse(read('manifest.json')).content_scripts.find((entry) => entry.js.includes('src/content.js'));
   const order = ['src/offer-button.js', 'src/skip-rules.js', 'src/skip-marks.js', 'src/skips.js', 'src/content.js'].map((file) => manifest.js.indexOf(file));
   assert(order.every((at, index) => at > (order[index - 1] ?? -1)), 'the files of Undo for skips are missing or load in the wrong order');
   assert(manifest.css.includes('src/skips.css'), 'the marks have no styles');
 
+  assert(/#movie_player\.ytp-autohide > \.yugen-skips-tip \{ opacity: 0; \}/.test(read('src/skips.css')), 'a tooltip stays on the video after the controls hide');
+
   for (const file of ['src/content.js', 'popup/popup.js', 'popup/transfer.js']) assert(/skipUndoEnabled: true/.test(read(file)), `the switch is missing from ${file}`);
 }
 
-for (const test of [testRules, testNudges, testWhoseSeek, testKeys, testTimeline, testWiring]) test();
+for (const test of [testRules, testNudges, testWhoseSeek, testKeys, testTimeline, testTouch, testWiring]) test();
 
 console.log('Skips regression passed.');

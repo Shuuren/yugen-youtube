@@ -492,7 +492,7 @@ window.createOfferButton = function createOfferButton(words) {
 
     if (said && next !== 'youtube' && !words.clears) announce(said);
     parts.main.setAttribute('aria-label', said);
-    parts.this.setAttribute('aria-label', next === 'which' || (words.ask && other) ? one : `${one} ${words.about}`);
+    parts.this.setAttribute('aria-label', next === 'which' || words.clears || (words.ask && other) ? one : `${one} ${words.about}`);
     parts.any.setAttribute('aria-label', next === 'which' || words.ask ? other : `${other} ${words.about}`);
     parts.side.setAttribute('aria-label', side || '');
 

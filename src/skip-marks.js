@@ -12,8 +12,8 @@ const SLIPS = 300;
 // The × and its gap at a time's end, kept away until the pointer is on it (--away in offers.css).
 const AWAY = 20;
 
-// YouTube's like buttons stand over the end of the timeline: no time shows there by itself.
-const CLEAR_OF_BUTTONS = 0.66;
+// Half of a time, and a little air. Where YouTube's like buttons stand over the timeline none shows by itself.
+const HALF = 36;
 
 // How long Undo stays. The ring around it says so.
 const UNDO = 5000;
@@ -353,7 +353,8 @@ window.createSkipMarks = function createSkipMarks(hands) {
     if (undoes === next) return;
     undoes = next;
     slot.classList.toggle('undo', undoes);
-    slot.classList.remove('held');
+    // Pressed, the pointer is still on it: its time waits until the pointer leaves.
+    slot.classList.toggle('held', hovered);
     icon.querySelector('.left')?.remove();
 
     if (undoes) {
@@ -430,6 +431,17 @@ window.createSkipMarks = function createSkipMarks(hands) {
 
   sizes.observe(layer);
 
+  /**
+   * On the right, on the left in a language written from the right, and over half of a narrow window.
+   * @param {HTMLElement} at
+   */
+  function beside(at) {
+    const taken = at.querySelector('.ytp-fullscreen-quick-actions')?.getBoundingClientRect();
+    const left = layer.getBoundingClientRect().left;
+
+    return (/** @type {number} */ time) => !taken?.width || left + spot(time) + HALF < taken.left || left + spot(time) - HALF > taken.right;
+  }
+
   return {
     spots: spotsOn,
     draw(state) {
@@ -448,6 +460,7 @@ window.createSkipMarks = function createSkipMarks(hands) {
       if (row && slot.parentElement !== row) row.insertBefore(slot, row.querySelector(THEIRS) || row.firstChild);
 
       const wanted = [...state.back, ...state.forward];
+      const free = state.shown ? beside(state.player) : () => false;
 
       for (const [time, mark] of places) {
         if (wanted.includes(time)) continue;
@@ -468,7 +481,7 @@ window.createSkipMarks = function createSkipMarks(hands) {
         mark.go.setAttribute('aria-label', `${on ? 'Forward' : 'Back'} to ${clockOf(time)}`);
 
         if (!mark.element.isConnected) layer.append(mark.element);
-        const says = mark.next && state.shown && near === null && time / duration < CLEAR_OF_BUTTONS;
+        const says = mark.next && state.shown && near === null && free(time);
 
         if (says && !mark.element.classList.contains('says')) place(mark);
         mark.element.classList.toggle('says', says);
