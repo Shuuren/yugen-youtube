@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.3, January 1, 2027
+
+- The playlist button's label no longer stays on the video after the controls hide.
+
 ## 1.1.2, December 31, 2026
 
 - **Nothing jumps when you answer.** Keep or hide the top bar, and the video, its title and an open panel make room together. Hide or bring back the description, comments, shopping, Shorts or Mixes, and the page glides to its new place. On Home you stay where you were.

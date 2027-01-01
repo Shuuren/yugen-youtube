@@ -2740,6 +2740,8 @@ async function testHeaderPerformanceAndInterruptions() {
   );
   const headerCss = css.slice(0, css.indexOf('ytzt-watch-page ytd-app {'));
   assert(!/will-change\s*:/.test(headerCss), 'header has a permanent will-change');
+  assert(/#movie_player\.ytp-autohide > \.ytp-tooltip:not\(\.ytp-tooltip-progress-bar-style\) \{\s*opacity: 0;/.test(css),
+    'the playlist button\'s tooltip stays on the video after the controls hide');
 
   // The former fullscreen query invalidated the whole page as the guide
   // appeared. Both stylesheets are loaded for every watch page.

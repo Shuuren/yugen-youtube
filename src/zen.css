@@ -280,6 +280,12 @@ html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page.ytzt-pl
   display: inline-block !important;
 }
 
+/* YouTube clears the tooltips of its own windowed buttons as the controls
+   fade, but not for this one, which it only shows in full screen. */
+html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page #movie_player.ytp-autohide > .ytp-tooltip:not(.ytp-tooltip-progress-bar-style) {
+  opacity: 0;
+}
+
 html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page.ytzt-playlist-open ytd-watch-flexy:not([hidden]),
 html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page.ytzt-native-theater ytd-watch-flexy:not([hidden]):has(ytd-engagement-panel-section-list-renderer[visibility="ENGAGEMENT_PANEL_VISIBILITY_EXPANDED"]:not([hidden])),
 html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page.ytzt-chat-open ytd-watch-flexy:not([hidden]) {
