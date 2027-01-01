@@ -319,6 +319,38 @@ function testSpentKeys() {
   assert(page.look().back.length === before, 'a seek of the page after a spent ⌘Z left a mark');
 }
 
+// Cleared, brought back and cleared again while paused: each time it can be brought back, and the marks are seen going.
+function testClearedAgain() {
+  const page = harness();
+  page.video.time = 60;
+  page.play(6);
+  page.key('5', 300);
+  page.key('Backspace', undefined, { metaKey: true });
+  const first = page.look().cleared;
+  page.key('z', undefined, { metaKey: true });
+  page.key('Backspace', undefined, { metaKey: true });
+  assert(first && page.look().cleared && page.look().cleared !== first, 'the second clear in a row offers no Undo');
+}
+
+// An ad that starts while the timeline is held: letting go is no skip, and the timeline is not held for ever.
+function testAdWhileHeld() {
+  for (const [down, up] of [[(page) => page.mouse('mousedown', 300), (page) => page.mouse('mouseup', 300)], [(page) => page.touch('touchstart'), (page) => page.touch('touchend')]]) {
+    const page = harness();
+    page.video.time = 60;
+    page.play(6);
+    down(page);
+    page.player.names.add('ad-showing');
+    up(page);
+    page.wait(300);
+    page.player.names.delete('ad-showing');
+    page.play(1);
+    assert(!page.look().back.length, 'an ad that came while the timeline was held left a mark');
+    page.key('5', 300);
+    page.play(1);
+    assert(page.look().back.length === 1, 'the timeline stayed held after an ad');
+  }
+}
+
 // A long video names a place every few pixels: 7 px around each would leave nothing in between.
 function testRoom() {
   const { near: place } = harness().rules;
@@ -348,6 +380,6 @@ function testWiring() {
   for (const file of ['src/content.js', 'popup/popup.js', 'popup/transfer.js']) assert(/skipUndoEnabled: true/.test(read(file)), `the switch is missing from ${file}`);
 }
 
-for (const test of [testRules, testNudges, testWhoseSeek, testKeys, testTimeline, testTouch, testSpentKeys, testRoom, testWiring]) test();
+for (const test of [testRules, testNudges, testWhoseSeek, testKeys, testTimeline, testTouch, testSpentKeys, testClearedAgain, testAdWhileHeld, testRoom, testWiring]) test();
 
 console.log('Skips regression passed.');

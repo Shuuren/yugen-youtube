@@ -93,8 +93,6 @@ window.createSkips = function createSkips(watch) {
 
     if (!now || inAd(now.player)) return;
     const [next, to] = way(places, now.video.currentTime, steps);
-
-    if (to === null) return;
     places = next;
     asked = null;
     seek(now.video, to);
@@ -115,7 +113,8 @@ window.createSkips = function createSkips(watch) {
 
   function restore() {
     if (!cleared) return;
-    places = cleared;
+    // A copy: cleared once more, it is offered once more.
+    places = { ...cleared };
     cleared = null;
     show();
   }
@@ -149,7 +148,7 @@ window.createSkips = function createSkips(watch) {
     const now = watch.active() ? media() : null;
 
     if (!now) {
-      view?.remove();
+      if (drawn) view?.remove();
       drawn = '';
 
       return;
@@ -164,7 +163,7 @@ window.createSkips = function createSkips(watch) {
     const clears = rules.marked(places, duration).length + places.forward.length > 0;
 
     // Nothing to see, and nothing was.
-    if (!view && !back.length && !forward.length && !clears) return;
+    if (!drawn && !clears) return;
 
     // Chapters come after the video, and move what stands on the timeline.
     const chapters = now.player.querySelectorAll('.ytp-chapter-hover-container').length;
@@ -324,7 +323,13 @@ window.createSkips = function createSkips(watch) {
     const now = media();
     const bar = now?.player.querySelector('.ytp-progress-bar');
 
-    if (!now || !bar || inAd(now.player)) return;
+    if (!now || !bar || inAd(now.player)) {
+      // An ad came while it was held: nothing was let go of.
+      if (event.type === 'mouseup') drop();
+
+      return;
+    }
+
     const on = event.target instanceof Element && bar.contains(event.target) && !view?.has(event.target);
 
     if (event.type === 'mousedown') {
@@ -336,12 +341,12 @@ window.createSkips = function createSkips(watch) {
       return;
     }
 
-    const box = bar.getBoundingClientRect();
-    const place = watch.active() ? near(event, now.video, bar, box) : null;
+    const box = watch.active() ? bar.getBoundingClientRect() : null;
+    const place = box && near(event, now.video, bar, box);
 
     if (event.type === 'mouseup' && held) letGo(held.from, now.video, place);
 
-    if (place === null || !(event.target instanceof Node)) return;
+    if (!box || place === null || !(event.target instanceof Node)) return;
     event.stopImmediatePropagation();
 
     // The next pixel, not the one before: rounded down, a chapter's first pixel is still the chapter before it.
@@ -351,15 +356,21 @@ window.createSkips = function createSkips(watch) {
     }));
   }
 
+  function drop() {
+    held = null;
+    view?.hold(false);
+  }
+
   /** The timeline was let go: what it seeks now is one skip, from where it was pressed. @param {number} from @param {HTMLVideoElement} video @param {number|null} place */
   function letGo(from, video, place) {
-    held = null;
+    drop();
     exact = place;
-    marks().hold(false);
     asked = { from, until: performance.now() + PRESS, link: false };
     // YouTube had already gone there while it was dragged.
     window.setTimeout(() => {
-      if (asked?.from !== from || media()?.video !== video) return;
+      const now = media();
+
+      if (asked?.from !== from || now?.video !== video || inAd(now.player)) return;
       asked = null;
       land(video, from, video.currentTime, false);
     }, 250);
@@ -374,7 +385,7 @@ window.createSkips = function createSkips(watch) {
       const on = event.target instanceof Element && event.target.closest('.ytp-progress-bar') && !view?.has(event.target);
 
       if (now && on && !inAd(now.player)) held = { from: now.video.currentTime, y: event.touches[0]?.clientY || 0 };
-    } else if (held && now) {
+    } else if (held && now && !inAd(now.player)) {
       letGo(held.from, now.video, null);
     } else {
       held = null;

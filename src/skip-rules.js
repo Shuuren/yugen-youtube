@@ -44,17 +44,16 @@ function watch(places, seconds, duration) {
   return nudged(next, duration) && next.watched >= SETTLE ? { ...next, back: next.back.slice(0, -1), looking: false } : next;
 }
 
-/** Several steps when a place further back is pressed. @param {SkipPlaces} places @param {number} now @param {number} [steps] @returns {[SkipPlaces, number|null]} */
-function undo(places, now, steps = 1) {
-  if (!places.back.length) return [places, null];
+/** Several steps when a place further back is pressed. Only asked when there is one. @param {SkipPlaces} places @param {number} now @param {number} steps @returns {[SkipPlaces, number]} */
+function undo(places, now, steps) {
   const taken = places.back.slice(-steps);
   const to = taken[0];
 
   return [{ back: places.back.slice(0, -steps), forward: [...places.forward, now, ...taken.slice(1).reverse()], landed: to, watched: 0, looking: false }, to];
 }
 
-/** @param {SkipPlaces} places @param {number} now @param {number} [steps] @returns {[SkipPlaces, number|null]} */
-function redo(places, now, steps = 1) {
+/** @param {SkipPlaces} places @param {number} now @param {number} steps @returns {[SkipPlaces, number]} */
+function redo(places, now, steps) {
   const [turned, to] = undo({ ...places, back: places.forward, forward: places.back }, now, steps);
 
   return [{ ...turned, back: turned.forward, forward: turned.back }, to];

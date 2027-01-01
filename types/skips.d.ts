@@ -33,8 +33,8 @@ interface Window {
     near(marks: SkipSpot[], named: SkipSpot[], x: number): number | null;
     skip(places: SkipPlaces, from: number, to: number, duration: number): SkipPlaces;
     watch(places: SkipPlaces, seconds: number, duration: number): SkipPlaces;
-    undo(places: SkipPlaces, now: number, steps?: number): [SkipPlaces, number | null];
-    redo(places: SkipPlaces, now: number, steps?: number): [SkipPlaces, number | null];
+    undo(places: SkipPlaces, now: number, steps: number): [SkipPlaces, number];
+    redo(places: SkipPlaces, now: number, steps: number): [SkipPlaces, number];
     reach(places: SkipPlaces, before: number, now: number): SkipPlaces;
     nudgeOf(duration: number): number;
     /** One place, or all of them. */

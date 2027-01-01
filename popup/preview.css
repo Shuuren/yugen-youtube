@@ -11,7 +11,6 @@
   --in: 290ms cubic-bezier(.28,.08,.35,1);
   --out: 270ms cubic-bezier(.28,.08,.35,1);
   --slide: 300ms linear;
-  --swap: cubic-bezier(.4,0,.2,1);
   --mode: 720ms cubic-bezier(.32,.72,0,1);
   position: relative;
   height: 188px;

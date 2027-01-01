@@ -359,10 +359,7 @@ window.createSkipMarks = function createSkipMarks(hands) {
 
     if (undoes) {
       // The time it has left.
-      const left = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      left.setAttribute('viewBox', '0 0 32 32');
-      left.setAttribute('aria-hidden', 'true');
-      left.setAttribute('class', 'left');
+      const left = drawing('left', [], '0 0 32 32');
 
       for (const name of ['', 'run']) {
         const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
@@ -466,7 +463,6 @@ window.createSkipMarks = function createSkipMarks(hands) {
         if (wanted.includes(time)) continue;
 
         if (near === time) setNear(null);
-        mark.button.remove();
         mark.element.remove();
         places.delete(time);
       }
@@ -487,7 +483,7 @@ window.createSkipMarks = function createSkipMarks(hands) {
         mark.element.classList.toggle('says', says);
       }
 
-      if (state.cleared !== offered && state.cleared && !seen.has(state.cleared)) {
+      if (state.cleared && !seen.has(state.cleared)) {
         seen.add(state.cleared);
         offered = state.cleared;
         layer.classList.remove('pointed');
@@ -505,8 +501,6 @@ window.createSkipMarks = function createSkipMarks(hands) {
       const said = part('div', `yugen-skips-said ${way}`, drawing('', BACK), document.createElement('span'));
       said.children[1].textContent = clockOf(time);
       said.setAttribute('role', 'status');
-      said.addEventListener('animationend', () => said.remove());
-      // Nothing to wait for without the animation.
       window.setTimeout(() => said.remove(), 1200);
       at.append(said);
     },
@@ -517,7 +511,6 @@ window.createSkipMarks = function createSkipMarks(hands) {
       setNear(null);
       tell(null);
 
-      for (const mark of places.values()) mark.button.remove();
       places.clear();
 
       for (const animation of running) animation.cancel();
