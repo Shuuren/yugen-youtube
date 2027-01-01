@@ -85,6 +85,12 @@ interface Window {
     press: (part: OfferPart) => void;
     /** The ×, on every suggestion: don't ask about this, or about anything. Returns its undo. */
     stop?: (all: boolean) => () => void;
+    /** Instead of `stop`: what the × asks with its two answers, what an answer does, and whether there is only one to ask about. */
+    which?: [string, string, string];
+    clears?: (all: boolean) => void;
+    alone?: () => boolean;
+    /** It has its new words, and nothing has moved yet. */
+    turned?: () => void;
     /** It had its answer and has left by itself. */
     gone?: () => void;
     /** Something else comes in its place, so it doesn't fade. `gone` is where it turns into it. */

@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '..', 'popup', 'popup.js'), 'utf8');
 
 // Switches keep their stored key as the element id. Choices are radios named after their key.
-const settingIds = ['autoZen', 'theaterOnLoad', 'hideLiveChat', 'closeChatInTheater', 'hideHeader', 'hideRecommendations', 'revealHeaderOnHover', 'animations', 'timeReturnEnabled', 'videoReturnEnabled',
+const settingIds = ['autoZen', 'theaterOnLoad', 'hideLiveChat', 'closeChatInTheater', 'hideHeader', 'hideRecommendations', 'revealHeaderOnHover', 'animations', 'timeReturnEnabled', 'videoReturnEnabled', 'skipUndoEnabled',
   'animatePanels', 'animateTopBar', 'animateReturns', 'animateModes'];
 
 const choiceValues = {

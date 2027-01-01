@@ -13,6 +13,7 @@
  * @property {'video'|'inline'|'both'} timeReturn
  * @property {boolean} timeReturnEnabled
  * @property {boolean} videoReturnEnabled
+ * @property {boolean} skipUndoEnabled
  * @property {boolean} hideLiveChat
  * @property {boolean} closeChatInTheater
  * @property {boolean} hideHeader
@@ -44,6 +45,7 @@ const DEFAULT_SETTINGS = {
   timeReturn: 'video',
   timeReturnEnabled: true,
   videoReturnEnabled: true,
+  skipUndoEnabled: true,
   hideLiveChat: true,
   closeChatInTheater: false,
   hideHeader: true,
@@ -142,7 +144,7 @@ function normalizeSettings(values) {
     booleans[key] = booleans[key] === true;
   }
 
-  for (const key of ['animations', 'animatePanels', 'animateTopBar', 'animateReturns', 'animateModes', 'timeReturnEnabled', 'videoReturnEnabled']) {
+  for (const key of ['animations', 'animatePanels', 'animateTopBar', 'animateReturns', 'animateModes', 'timeReturnEnabled', 'videoReturnEnabled', 'skipUndoEnabled']) {
     booleans[key] = booleans[key] !== false;
   }
 

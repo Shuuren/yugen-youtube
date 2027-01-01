@@ -13,6 +13,7 @@
  * @property {'video'|'inline'|'both'} timeReturn
  * @property {boolean} timeReturnEnabled
  * @property {boolean} videoReturnEnabled
+ * @property {boolean} skipUndoEnabled
  * @property {boolean} hideLiveChat
  * @property {boolean} closeChatInTheater
  * @property {boolean} hideHeader
@@ -37,6 +38,7 @@ const DEFAULT_SETTINGS = {
   timeReturn: 'video',
   timeReturnEnabled: true,
   videoReturnEnabled: true,
+  skipUndoEnabled: true,
   hideLiveChat: true,
   closeChatInTheater: false,
   hideHeader: true,
@@ -252,12 +254,22 @@ const watchReturns = window.createWatchReturns({
   get timeReturn() { return settings.timeReturnEnabled ? settings.timeReturn : 'off'; },
   get videoReturn() { return settings.videoReturnEnabled; },
   get animations() { return settings.animations && settings.animateReturns; },
+  skippedBack: (time) => skips.back(time),
   headerControls: HEADER_CONTROLS,
   headerHeight: HEADER_DEPTH,
   target: watchNavigationTarget,
   hasOverlay: hasNativeOverlay,
   editable: isEditableTarget,
   visible: isVisible
+});
+
+// In Yūgen mode, in theater and in full screen, where most skipping happens.
+const skips = window.createSkips({
+  active: () => settings.skipUndoEnabled && isWatchPage() && (Boolean(document.fullscreenElement) || returnsActive()),
+  editable: shortcutPathHasEditable,
+  still: () => !settings.animations || !settings.animateReturns || matchMedia('(prefers-reduced-motion: reduce)').matches,
+  timeReturns: () => settings.timeReturnEnabled && !document.fullscreenElement,
+  reached: (time) => watchReturns.reached(time)
 });
 
 init();
@@ -329,7 +341,7 @@ function normalizeSettings(values) {
     booleans[key] = booleans[key] === true;
   }
 
-  for (const key of ['animations', 'animatePanels', 'animateTopBar', 'animateReturns', 'animateModes', 'timeReturnEnabled', 'videoReturnEnabled']) {
+  for (const key of ['animations', 'animatePanels', 'animateTopBar', 'animateReturns', 'animateModes', 'timeReturnEnabled', 'videoReturnEnabled', 'skipUndoEnabled']) {
     booleans[key] = booleans[key] !== false;
   }
 
@@ -434,6 +446,7 @@ function bindEvents() {
     if (document.documentElement.classList.contains('ytzt-reveal-header')) queueMicrotask(leaveHeader);
   });
   watchReturns.bind();
+  skips.bind();
   // The viewer's own press on live chat has the last word.
   document.addEventListener('click', (event) => {
     if (!event.isTrusted || !(event.target instanceof Element)) return;
@@ -479,6 +492,8 @@ function bindEvents() {
     if (changes.animations || changes.animateModes) modeMotion.finish();
 
     if (changes.animations || changes.animateTopBar) headerMotion.reset();
+
+    if (changes.skipUndoEnabled) skips.update();
 
     if (changes.timeReturn || changes.timeReturnEnabled || changes.videoReturnEnabled) watchReturns.preferenceChanged();
 
@@ -593,6 +608,8 @@ function syncTheaterView(watchPage) {
 
   if (active) watchReturns.update();
   else watchReturns.reset();
+
+  skips.update();
 
   if (active && !zenEnabled && settings.closeChatInTheater && theaterChatFor !== currentVideo()) {
     theaterChatFor = currentVideo();
@@ -974,6 +991,7 @@ function handleFullscreenChange() {
   headerMotion.reset();
   syncReadingHeader(false, scrollY);
   watchReturns.fullscreenChange();
+  skips.update();
   cancelNativeResize();
 
   if (!document.fullscreenElement) {
@@ -1330,6 +1348,7 @@ function resetWatchSurfaceState() {
   panelMotion.reset();
   searchOrigin = null;
   watchReturns.reset();
+  skips.reset();
   pendingPlaylist = null;
   playlistDocked = false;
   resetStartupChat();

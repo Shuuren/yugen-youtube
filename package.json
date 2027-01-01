@@ -8,7 +8,7 @@
   "scripts": {
     "lint": "oxlint .",
     "typecheck": "tsc --noEmit",
-    "test": "node scripts/lag-regression.js && node scripts/popup-regression.js && node scripts/diagnostic-regression.js && node scripts/native-panels-regression.js && node scripts/extras-regression.js && node scripts/offers-regression.js",
+    "test": "node scripts/lag-regression.js && node scripts/popup-regression.js && node scripts/diagnostic-regression.js && node scripts/native-panels-regression.js && node scripts/extras-regression.js && node scripts/offers-regression.js && node scripts/skips-regression.js",
     "check": "bun run lint && bun run typecheck && bun run test",
     "build": "bun scripts/pack.js --install",
     "pack": "bun scripts/pack.js"

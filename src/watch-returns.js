@@ -292,7 +292,9 @@ window.createWatchReturns = function createWatchReturns(watch) {
       const video = media();
 
       if (!video || origin === null || origin >= video.duration) return;
-      video.currentTime = origin;
+
+      // The same place in the history of skips (skips.js), which then goes there itself.
+      if (!watch.skippedBack(origin)) video.currentTime = origin;
       reset();
       window.yugenReturn?.('time', true);
 
@@ -481,7 +483,13 @@ window.createWatchReturns = function createWatchReturns(watch) {
       }, true);
     }
 
-    return { bind, hideNotice, present, reset, undo, label, available: () => origin !== null && Boolean(media()) };
+    // ⌘Z went there first.
+    /** @param {number} time */
+    function reached(time) {
+      if (origin !== null && Math.abs(time - origin) < 1) reset();
+    }
+
+    return { bind, hideNotice, present, reset, undo, reached, label, available: () => origin !== null && Boolean(media()) };
   })();
 
   // YouTube reuses one popup renderer for many unrelated buttons. Only add
@@ -661,7 +669,7 @@ window.createWatchReturns = function createWatchReturns(watch) {
   }
 
   return {
-    bind, fullscreenChange, reset: resetWatchReturns,
+    bind, fullscreenChange, reset: resetWatchReturns, reached: playbackReturn.reached,
     preferenceChanged() {
       playbackReturn.present();
       readingReturn.update();

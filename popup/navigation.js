@@ -171,8 +171,8 @@ function updateSettingsSummary(settings) {
   setKeyed('topbar-summary', !settings.hideHeader ? 'Always shown' : settings.revealHeaderOnHover ? 'Shows on hover or scroll' : 'Press [[/]] for Search');
   setText('playlist-value', PLAYLIST_LABELS[settings.playlistLocation] || 'In player');
   setText('shortcut-value', key);
-  const refinements = [settings.videoReturnEnabled && 'Back to video', settings.timeReturnEnabled && 'Back to timestamp'].filter(Boolean);
-  setText('refinements-summary', refinements.length === 2 ? 'Back to video and Back to timestamp' : refinements.length ? 'Only ' + refinements[0] : 'All off');
+  const refinements = [settings.videoReturnEnabled && 'Back to video', settings.timeReturnEnabled && 'Back to timestamp', settings.skipUndoEnabled && 'Undo skips'].filter(Boolean);
+  setText('refinements-summary', refinements.length === 3 ? 'Back to video, timestamps and skips' : refinements.length ? refinements.join(', ') : 'All off');
 
   const parts = [settings.animateModes && 'mode changes', settings.animatePanels && 'panels', settings.animateTopBar && 'top bar',
     settings.animateReturns && 'return buttons'].filter(Boolean);

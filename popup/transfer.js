@@ -36,6 +36,7 @@
     timeReturn: 'video',
     timeReturnEnabled: true,
     videoReturnEnabled: true,
+    skipUndoEnabled: true,
     extrasOffers: true,
     ...Object.fromEntries(EXTRA_KEYS.map((key) => [key, false]))
   };

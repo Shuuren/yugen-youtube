@@ -33,6 +33,18 @@ Undo a jump to another part of the video.
 
 ![A timestamp in a comment jumps the video to 3:38. A press on Back to 4:10 returns to where it was.](images/guide/back-to-timestamp.webp)
 
+## Undo skips
+
+Go back to where you were watching.
+
+| Press | For |
+| --- | --- |
+| `⌘Z` | Undo a skip |
+| `⌘⇧Z` | Skip forward again |
+| `⌘⌫` | Clear the timestamps |
+
+On Windows and Linux, press `Ctrl` instead of `⌘`. Several skips in a row are one undo. The marks on the timeline show where you were: press one to go there.
+
 ## Extras
 
 Choose which other distractions to hide.
@@ -55,6 +67,7 @@ Open Yūgen from the browser's toolbar.
 - **Yūgen mode key**: use `T` instead, and `Shift+T` for YouTube's theater mode.
 - **Queue and playlists**: open them in the player, leave them on the page, or hide them.
 - **Hide top bar** and **Reveal top bar**: turn the first off to keep the header in view. With only the second off, press `/` to search.
+- **Undo skips**: marks on the timeline, and the keys above.
 - **Back to timestamp**: show it on the video, beside the timestamp you pressed, or both.
 - **Hide in Yūgen mode**: recommendations, and live chat when a video starts. A chat you reopen stays open.
 - **Animations**: turn all of them off, or only some. They follow your system's Reduce Motion setting.

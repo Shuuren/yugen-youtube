@@ -5,6 +5,8 @@ interface Window {
     readonly timeReturn: 'video' | 'inline' | 'both' | 'off';
     readonly videoReturn: boolean;
     readonly animations: boolean;
+    /** Goes back there as an undo of skips.js, if it knows the place. */
+    skippedBack: (time: number) => boolean;
     headerControls: string;
     headerHeight: number;
     target: (url: string) => string;
@@ -15,6 +17,7 @@ interface Window {
     bind(): void;
     reset(): void;
     fullscreenChange(): void;
+    reached(time: number): void;
     preferenceChanged(): void;
     scroll(): void;
     update(): void;

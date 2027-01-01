@@ -1,0 +1,91 @@
+/* Undo for skips (skip-marks.js). The marks stand in YouTube's own timeline and go with its controls. For a few seconds
+   after a skip they show; then only while the pointer is on the timeline, or the keyboard on a mark. */
+.yugen-skips { position: absolute; z-index: 45; inset: 0; direction: ltr; pointer-events: none; opacity: 0; transition: opacity 600ms; }
+.ytp-progress-bar:hover > .yugen-skips, .yugen-skips:is(.awake, .pointed, .clearing, :focus-within) { opacity: 1; transition-duration: 120ms; }
+.yugen-skips.clearing { transition-duration: 0s; }
+
+.yugen-skips-place { position: absolute; top: 50%; width: 0; height: 0; }
+.yugen-skips-place > :is(button, .yugen-skips-mark) { position: absolute; left: -10px; top: -14px; width: 20px; height: 28px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; }
+.yugen-skips-place > button:focus-visible { outline: 2px solid #8fc9ff; outline-offset: -2px; border-radius: 6px; }
+.yugen-skips-place i { position: absolute; left: 50%; top: 50%; width: 4px; height: 14px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1.5px #0009; translate: -50% -50%; transition: scale 150ms, opacity 150ms; }
+.yugen-skips-place.near i { scale: 1.25; }
+.yugen-skips-place.on i { opacity: .55; }
+.yugen-skips.dragging, .yugen-skips.dragging *, .yugen-skips-place.went * { pointer-events: none !important; }
+.yugen-skips-place.went > * { animation: yugen-skips-went 340ms cubic-bezier(.4, 0, .2, 1) 40ms both; }
+
+/* The time over a mark: a suggestion's button, in the dark. */
+.yugen-skips-chip { position: absolute; bottom: 8px; padding-bottom: 12px; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 140ms ease, visibility 0s 140ms; }
+.yugen-skips-place:is(.near, .says, :focus-within) { z-index: 2; }
+.yugen-skips-place:is(.near, .says, :focus-within) > .yugen-skips-chip { opacity: 1; visibility: visible; transition: opacity 140ms ease; }
+.yugen-skips-place:is(.near, :focus-within) > .yugen-skips-chip { pointer-events: auto; }
+.yugen-offer.yugen-skips-time {
+  --fill: #1c1c1df2;
+  position: relative;
+  /* Its place keeps the × in, unlike on the page (.tucks in offers.css). */
+  margin: 0 !important;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  filter: drop-shadow(0 1px 4px #0006);
+
+  & .mark { width: 0; overflow: hidden; opacity: 0; }
+  & .close { color: #b4b4b4; }
+  & .behind { background: #ffffff21; }
+  & button:focus-visible { outline-color: #8fc9ff; }
+  &[data-face="choose"].wordless { padding-left: 3px; }
+
+  @media (hover: hover) {
+    & .close:hover { color: #fff; }
+    & .close:hover::before { background: #ffffff26; }
+    & .choice:enabled:hover > .behind { background: #ffffff3d; }
+  }
+}
+/* A time is over YouTube's own row of buttons, and its preview steps back for it. */
+#movie_player.yugen-skips-near .ytp-chrome-bottom { z-index: 61; }
+#movie_player.yugen-skips-near :is(.ytp-tooltip, .ytp-progress-bar-hover-preview) { opacity: 0 !important; }
+
+/* In YouTube's bar: the size of its own buttons. */
+.yugen-skips-slot { display: none; position: relative; flex: none; width: 48px; height: 40px; --spring: linear(0, 0.063, 0.199, 0.356, 0.504, 0.632, 0.736, 0.816, 0.876, 0.919, 0.949, 0.969, 0.983, 0.991, 0.996, 0.999, 1.001, 1); }
+.yugen-skips-slot.drawn { display: block; }
+.yugen-skips-slot > .ytp-button { position: relative; display: block !important; width: 48px !important; height: 40px !important; padding: 0 !important; }
+.yugen-skips-slot > .ytp-button:disabled { cursor: default; }
+.yugen-skips-slot > .ytp-button:focus-visible { outline: 2px solid #8fc9ff; outline-offset: -4px; border-radius: 20px; }
+.yugen-skips-slot .icon { position: absolute; inset: 8px 12px; }
+.yugen-skips-slot .icon > span, .yugen-skips-slot .icon > span > svg { position: absolute; inset: 0; width: 24px; height: 24px; }
+/* YouTube pads and sizes every drawing in its buttons. */
+.yugen-skips-slot .icon > span > svg { box-sizing: border-box !important; width: 24px !important; height: 24px !important; margin: 0 !important; padding: 0 !important; }
+.yugen-skips-slot svg { display: block; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.yugen-skips-slot svg path { fill: none; stroke: inherit; }
+/* The clock and Undo change places as a suggestion's eye and icon do. */
+.yugen-skips-slot .icon > .clears, .yugen-skips-slot.undo .icon > .undoes { opacity: 1; filter: none; transform: none; transition: opacity 160ms ease-out 20ms, filter 160ms ease-out 20ms, transform 440ms var(--spring) 20ms; }
+.yugen-skips-slot .icon > .undoes, .yugen-skips-slot.undo .icon > .clears { opacity: 0; filter: blur(2px); transform: scale(.7); transition: opacity 80ms cubic-bezier(.23, 1, .32, 1), filter 80ms cubic-bezier(.23, 1, .32, 1), transform 80ms; }
+.yugen-skips-slot:not(.undo) .icon > .undoes { transform: rotate(50deg) scale(.7); }
+.yugen-skips-slot .undoes > svg { scale: .78; }
+/* The time Undo has left. It stands still under the pointer. */
+.yugen-skips-slot .icon > .left { position: absolute; inset: -4px; width: 32px !important; height: 32px !important; margin: 0 !important; padding: 0 !important; rotate: -90deg; animation: yugen-skips-fade 200ms ease-out 120ms backwards; }
+.yugen-skips-slot .left circle { fill: none; stroke: #ffffff33; }
+.yugen-skips-slot .left .run { stroke: #fff; stroke-dasharray: 1; animation: yugen-skips-left var(--stays) linear 200ms both; }
+.yugen-skips-slot.held .left .run { animation-play-state: paused; }
+
+/* YouTube's tooltip: the words and a key. */
+.yugen-skips-tip { position: absolute; z-index: 1003; display: flex; align-items: center; gap: 5px; padding: 5px 9px; border-radius: 8px; background: #1c1c1de6; color: #eee; font: 500 13px/15px Roboto, Arial, sans-serif; white-space: nowrap; direction: ltr; pointer-events: none; opacity: 0; transition: opacity 130ms linear; }
+.yugen-skips-tip.in { opacity: 1; transition: opacity 250ms cubic-bezier(.4, 0, .2, 1); }
+.yugen-skips-tip kbd { box-sizing: border-box; min-width: 17px; height: 17px; padding: 0 3px; border: 1px solid #ffffff4d; border-radius: 4px; color: #fff; font: 500 12px/15px Roboto, Arial, sans-serif; text-align: center; }
+
+/* What a key just did, in the middle, as YouTube shows its own. */
+.yugen-skips-said { position: absolute; z-index: 62; left: 50%; top: 50%; display: grid; place-items: center; align-content: center; gap: 2px; width: 92px; height: 92px; margin: -46px 0 0 -46px; border-radius: 50%; background: #0009; color: #fff; font: 500 14px/20px Roboto, Arial, sans-serif; font-variant-numeric: tabular-nums; direction: ltr; pointer-events: none; animation: yugen-skips-said 900ms cubic-bezier(.05, 0, 0, 1) forwards; }
+.yugen-skips-said svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; }
+.yugen-skips-said.forward svg { transform: scaleX(-1); }
+
+/* Not in an ad, and not in YouTube's small player. */
+#movie_player:is(.ad-showing, .ytp-player-minimized, .it-mini-player) :is(.yugen-skips, .yugen-skips-slot, .yugen-skips-tip, .yugen-skips-said), body.efyt-mini-player :is(.yugen-skips, .yugen-skips-slot, .yugen-skips-tip) { display: none !important; }
+
+@keyframes yugen-skips-went { 35% { opacity: 1; transform: scaleY(1.35); } 100% { opacity: 0; transform: scaleY(0); } }
+@keyframes yugen-skips-left { to { stroke-dashoffset: 1; } }
+@keyframes yugen-skips-fade { from { opacity: 0; } }
+@keyframes yugen-skips-said { 55% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.25); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .yugen-skips, .yugen-skips *, .yugen-skips-slot .icon > span, .yugen-skips-tip { transition-duration: 0s !important; }
+  .yugen-skips-place.went { display: none; }
+  .yugen-skips-said { animation-timing-function: step-end; }
+}

@@ -45,6 +45,9 @@
         "src/chat-exit.js",
         "src/panel-motion.js",
         "src/watch-returns.js",
+        "src/skip-rules.js",
+        "src/skip-marks.js",
+        "src/skips.js",
         "src/mode-picture.js",
         "src/mode-motion.js",
         "src/stage-motion.js",
@@ -55,7 +58,8 @@
         "src/zen.css",
         "src/returns.css",
         "src/mode-motion.css",
-        "src/offers.css"
+        "src/offers.css",
+        "src/skips.css"
       ],
       "run_at": "document_start",
       "all_frames": false

@@ -114,6 +114,12 @@ window.createOfferButton = function createOfferButton(words) {
       return;
     }
 
+    if (words.clears) {
+      words.clears(part === 'any');
+
+      return;
+    }
+
     all = part === 'any';
     restart = words.stop?.(all) || (() => {});
     setFace('stopped');
@@ -131,7 +137,11 @@ window.createOfferButton = function createOfferButton(words) {
     main: button('main'),
     this: button('choice', () => choose('this')),
     any: button('choice', () => choose('any')),
-    close: button('close', () => setFace(face === 'which' ? 'choose' : 'which', { native: shows }))
+    close: button('close', () => {
+      // One of them alone needs no question.
+      if (words.clears && face === 'choose' && words.alone?.()) words.clears(false);
+      else setFace(face === 'which' ? 'choose' : 'which', { native: shows });
+    })
   };
 
   // Drawn behind the words: the line beside Show, and the shape of a choice.
@@ -456,9 +466,9 @@ window.createOfferButton = function createOfferButton(words) {
     root.dataset.face = next;
     mark.dataset.shows = next === 'youtube' && !words.own ? 'eye' : 'icon';
 
-    const sentence = { youtube: words.hide, none: words.ask, choose: words.ask, yes: words.done, kept: words.kept || '', which: 'Don’t ask about', stopped: 'Won’t ask about' }[next];
+    const sentence = { youtube: words.hide, none: words.ask, choose: words.ask, yes: words.done, kept: words.kept || '', which: words.which?.[0] || 'Don’t ask about', stopped: 'Won’t ask about' }[next];
     const side = next === 'choose' ? native && words.show : ['yes', 'kept', 'stopped'].includes(next) ? 'Undo' : '';
-    const [one, other] = next === 'which' ? [words.about[0].toUpperCase() + words.about.slice(1), 'Anything'] : stopped ? [words.about, 'anything'] : words.choices || ['', ''];
+    const [one, other] = next === 'which' && words.which ? words.which.slice(1) : next === 'which' ? [words.about[0].toUpperCase() + words.about.slice(1), 'Anything'] : stopped ? [words.about, 'anything'] : words.choices || ['', ''];
 
     write(text.label, sentence);
 
@@ -473,14 +483,14 @@ window.createOfferButton = function createOfferButton(words) {
     parts.any.hidden = !(chooses && other) && !(stopped && all);
     parts.this.disabled = stopped;
     parts.any.disabled = stopped;
-    parts.close.hidden = !words.stop || !chooses;
-    parts.close.setAttribute('aria-label', next === 'which' ? 'Back' : 'Don’t ask again');
+    parts.close.hidden = !(words.stop || words.clears) || !chooses;
+    parts.close.setAttribute('aria-label', next === 'which' ? 'Back' : words.clears ? 'Clear' : 'Don’t ask again');
     parts.close.classList.toggle('yugen-way-back', next === 'which');
     root.classList.toggle('wordless', !sentence);
     const said = stopped ? `${sentence} ${all ? 'anything' : words.about}` : plain(sentence);
     root.setAttribute('aria-label', `Yūgen: ${said || words.about}`);
 
-    if (said && next !== 'youtube') announce(said);
+    if (said && next !== 'youtube' && !words.clears) announce(said);
     parts.main.setAttribute('aria-label', said);
     parts.this.setAttribute('aria-label', next === 'which' || (words.ask && other) ? one : `${one} ${words.about}`);
     parts.any.setAttribute('aria-label', next === 'which' || words.ask ? other : `${other} ${words.about}`);
@@ -488,6 +498,8 @@ window.createOfferButton = function createOfferButton(words) {
 
     // Answered: it leaves by itself, for good. Its clock is placed before anything moves, so that both share a layout.
     if (words.gone && ['yes', 'kept', 'stopped'].includes(next)) stay = window.offerLeaves(root, words.gone, words.stays);
+
+    words.turned?.();
 
     if (was) morph(was);
     else if (appears && moves) root.animate({ opacity: [0, 1], transform: ['scale(.96)', 'none'], filter: ['blur(3px)', 'blur(0)'] }, { duration: 240, easing: 'ease-out' });
