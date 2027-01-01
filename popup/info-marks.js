@@ -13,7 +13,8 @@
     const place = () => {
       const box = mark.getBoundingClientRect();
       const width = bubble.offsetWidth;
-      bubble.style.left = Math.max(8, Math.min(box.left + box.width / 2 - width / 2, window.innerWidth - width - 8)) + 'px';
+      // In line with the cards: the page cuts off what stands further out.
+      bubble.style.left = Math.max(12, Math.min(box.left + box.width / 2 - width / 2, window.innerWidth - width - 12)) + 'px';
       // Below its own row, so the row's label and hint stay readable.
       bubble.style.top = (mark.closest('.row') || mark).getBoundingClientRect().bottom + 6 + 'px';
     };
