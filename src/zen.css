@@ -210,13 +210,16 @@ html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page ytd-wat
   min-width: 0 !important;
 }
 
+/* Enhancer for YouTube and ImprovedTube pin the video as a small player once
+   you scroll past it. Sized here as well, it stayed as large as the window and
+   covered the page. It is theirs to size; its place in the page keeps ours. */
 html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page body > #player:has(#player-api),
 html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page body > #player #player-api,
-html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page body > #player #movie_player:not(.ytp-player-minimized),
+html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page body > #player #movie_player:not(.ytp-player-minimized, .it-mini-player, body.efyt-mini-player *),
 html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page ytd-watch-flexy:not([theater]) #primary :is(#player, #player-container-outer, #player-container-inner),
 html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page ytd-watch-flexy[theater] :is(#player-theater-container, #player-full-bleed-container),
 html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page ytd-watch-flexy #player-full-bleed-container:has(#movie_player:not(.ytp-player-minimized)),
-html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page ytd-watch-flexy :is(#player-container, #movie_player:not(.ytp-player-minimized)) {
+html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page ytd-watch-flexy :is(#player-container, #movie_player:not(.ytp-player-minimized, .it-mini-player, body.efyt-mini-player *)) {
   width: var(--ytzt-player-width) !important;
   min-width: 0 !important;
   max-width: var(--ytzt-player-width) !important;
@@ -231,7 +234,7 @@ html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page body[di
   margin-right: auto !important;
 }
 
-html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page :is(body > #player, ytd-watch-flexy) #movie_player:not(.ytp-player-minimized) video.html5-main-video {
+html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page :is(body > #player, ytd-watch-flexy) #movie_player:not(.ytp-player-minimized, .it-mini-player, body.efyt-mini-player *) video.html5-main-video {
   width: var(--ytzt-player-width) !important;
   height: var(--ytzt-player-height) !important;
   max-width: none !important;
@@ -239,6 +242,17 @@ html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page :is(bod
   top: 0 !important;
   left: 0 !important;
   object-fit: contain !important;
+}
+
+/* While it is pinned it lies over the page and the top bar, as it does without
+   Yūgen: YouTube's own layer for theater would put the comments on top of it,
+   and the bar would cover its close button. */
+html.ytzt-watch-page:not(:fullscreen, :-webkit-full-screen-ancestor) :is(body.efyt-mini-player #player-full-bleed-container, #player-full-bleed-container:has(#movie_player.it-mini-player)) {
+  view-transition-name: none !important;
+}
+
+html.ytzt-watch-page.ytzt-hide-header:not(:fullscreen):not(:-webkit-full-screen-ancestor) body.efyt-mini-player :is(ytd-masthead, #masthead-container) {
+  z-index: 2020 !important;
 }
 
 html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page ytd-popup-container,
@@ -250,8 +264,8 @@ html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page ytd-eng
 }
 
 /* Reuse YouTube's mounted fullscreen controls without changing fullscreen state. */
-html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-native-theater #movie_player:not(.ad-showing):not(.ended-mode):not(.seeking-mode):not(.ytp-menu-shown):not(.ytp-settings-shown):not(.ytp-xsmall-width-mode) .ytp-fullscreen-metadata,
-html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-native-theater.ytzt-native-actions-ready #movie_player:not(.ad-showing):not(.ended-mode):not(.seeking-mode):not(.ytp-menu-shown):not(.ytp-settings-shown):not(.ytp-xsmall-width-mode) .ytp-fullscreen-quick-actions {
+html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-native-theater #movie_player:not(.it-mini-player, body.efyt-mini-player *):not(.ad-showing):not(.ended-mode):not(.seeking-mode):not(.ytp-menu-shown):not(.ytp-settings-shown):not(.ytp-xsmall-width-mode) .ytp-fullscreen-metadata,
+html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-native-theater.ytzt-native-actions-ready #movie_player:not(.it-mini-player, body.efyt-mini-player *):not(.ad-showing):not(.ended-mode):not(.seeking-mode):not(.ytp-menu-shown):not(.ytp-settings-shown):not(.ytp-xsmall-width-mode) .ytp-fullscreen-quick-actions {
   display: block !important;
 }
 
@@ -403,7 +417,7 @@ html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page:not(.yt
   visibility: hidden !important;
 }
 
-html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page #movie_player:not(.ytp-player-minimized) .ytp-cued-thumbnail-overlay-image {
+html:not(:fullscreen):not(:-webkit-full-screen-ancestor).ytzt-watch-page #movie_player:not(.ytp-player-minimized, .it-mini-player, body.efyt-mini-player *) .ytp-cued-thumbnail-overlay-image {
   background-size: contain !important;
   background-repeat: no-repeat !important;
 }

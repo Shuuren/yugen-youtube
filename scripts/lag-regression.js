@@ -2743,6 +2743,13 @@ async function testHeaderPerformanceAndInterruptions() {
   assert(/#movie_player\.ytp-autohide > \.ytp-tooltip:not\(\.ytp-tooltip-progress-bar-style\) \{\s*opacity: 0;/.test(css),
     'the playlist button\'s tooltip stays on the video after the controls hide');
 
+  // Enhancer for YouTube and ImprovedTube pin the video as a small player once you scroll past it.
+  for (const [rule] of css.matchAll(/[^{}]+\{[^{}]*(?<!-)\bwidth: var\(--ytzt-player-width\) !important;/g)) {
+    for (const line of rule.split('\n').filter((part) => /#movie_player:not\(/.test(part) && !/:has\(#movie_player[^)]*\)\),$/.test(part))) {
+      assert(line.includes('.it-mini-player, body.efyt-mini-player *)'), 'a small player pinned by another extension is stretched over the page: ' + line);
+    }
+  }
+
   // The former fullscreen query invalidated the whole page as the guide
   // appeared. Both stylesheets are loaded for every watch page.
   const returns = fs.readFileSync(path.join(__dirname, '..', 'src/returns.css'), 'utf8');
