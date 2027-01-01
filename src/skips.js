@@ -270,8 +270,8 @@ window.createSkips = function createSkips(watch) {
       return;
     }
 
-    // ⌘ or Shift alone asks for nothing.
-    if (!['meta', 'control', 'shift', 'alt'].includes(key)) asked = { from: now.video.currentTime, until: performance.now() + KEY, link: false };
+    // ⌘ or Shift alone asks for nothing, nor does one of our own keys with nothing left to do.
+    if (!['meta', 'control', 'shift', 'alt', 'backspace', 'z'].includes(key)) asked = { from: now.video.currentTime, until: performance.now() + KEY, link: false };
   }
 
   /** ⌘Z, ⌘⇧Z and ⌘⌫ while there is something for them, and never ⌘Y: that is Chrome's history on a Mac. @param {string} key @param {boolean} shift @param {boolean} repeat */

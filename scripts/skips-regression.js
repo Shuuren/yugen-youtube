@@ -299,6 +299,26 @@ function testTouch() {
   assert(page.look().back.length === 2, 'a finger taken away by the browser left the timeline held');
 }
 
+// ⌘⌫ held down, or pressed once more: what SponsorBlock skips right then is no skip of the viewer's.
+function testSpentKeys() {
+  const page = harness();
+  page.video.time = 60;
+  page.play(6);
+  page.key('5', 300);
+  page.key('Backspace', undefined, { metaKey: true });
+  page.key('Backspace', undefined, { metaKey: true, repeat: true });
+  page.video.currentTime = 500;
+  page.play(1);
+  assert(!page.look().back.length, 'a seek of the page after a spent ⌘⌫ left a mark');
+  page.key('z', undefined, { metaKey: true });
+  page.key('z', undefined, { metaKey: true });
+  page.key('z', undefined, { metaKey: true });
+  const before = page.look().back.length;
+  page.video.currentTime = 700;
+  page.play(1);
+  assert(page.look().back.length === before, 'a seek of the page after a spent ⌘Z left a mark');
+}
+
 // A long video names a place every few pixels: 7 px around each would leave nothing in between.
 function testRoom() {
   const { near: place } = harness().rules;
@@ -328,6 +348,6 @@ function testWiring() {
   for (const file of ['src/content.js', 'popup/popup.js', 'popup/transfer.js']) assert(/skipUndoEnabled: true/.test(read(file)), `the switch is missing from ${file}`);
 }
 
-for (const test of [testRules, testNudges, testWhoseSeek, testKeys, testTimeline, testTouch, testRoom, testWiring]) test();
+for (const test of [testRules, testNudges, testWhoseSeek, testKeys, testTimeline, testTouch, testSpentKeys, testRoom, testWiring]) test();
 
 console.log('Skips regression passed.');
