@@ -627,10 +627,29 @@ function closeTheaterChat(tries = 30) {
   }
 }
 
+// Other extensions that change the same page, by what they leave on it.
+const NEIGHBORS = Object.entries({
+  'Enhancer for YouTube': '[id^="efyt"], body[class*="efyt"]',
+  'ImprovedTube': 'html[it-player-size], html[it-mini-player], .it-mini-player',
+  'SponsorBlock': '#sponsorblock-document-script, #previewbar.sbNotInvidious',
+  'Return YouTube Dislike': '.ryd-tooltip',
+  'Unhook': 'html[hide_sidebar], html[hide_feed]',
+  'Video Speed Controller': 'vsc-controller, .vsc-controller'
+});
+
+/** @param {Element|null} element */
+function boxOf(element) {
+  const box = element?.getBoundingClientRect();
+
+  return box ? [box.x, box.y, box.width, box.height].map(Math.round) : null;
+}
+
 // Layout state for the popup's diagnostics. No address, title, channel or
-// account details: only Zen's own classes and YouTube's layout attributes.
+// account details: only Zen's own classes, YouTube's layout attributes, where
+// the player stands and which known extensions share the page.
 function pageReport() {
   const flexy = document.querySelector(WATCH_HOST);
+  const player = document.querySelector('#movie_player');
 
   return {
     watchPage: isWatchPage(),
@@ -641,6 +660,10 @@ function pageReport() {
     player: flexy ? ['theater', 'fullscreen', 'playlist', 'live-chat-present-and-expanded', 'is-two-columns_'].filter((name) => flexy.hasAttribute(name)) : [],
     viewport: [window.innerWidth, window.innerHeight, window.devicePixelRatio],
     scrolled: Math.round(window.scrollY),
+    ended: Boolean(player?.classList.contains('ended-mode')),
+    stage: boxOf(player),
+    picture: boxOf(player?.querySelector('video.html5-main-video') || null),
+    extensions: NEIGHBORS.filter(([, mark]) => document.querySelector(mark)).map(([name]) => name),
     checks: pageChecks(flexy)
   };
 }

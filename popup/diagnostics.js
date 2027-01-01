@@ -25,6 +25,8 @@
     }
   }
 
+  window.yugenPageState = pageState;
+
   async function report() {
     const page = await pageState();
 

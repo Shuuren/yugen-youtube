@@ -195,6 +195,14 @@ function testOriginalControlCoverage() {
     assert(html.includes(`data-page="${page}"`), `row opens a missing page: ${page}`);
   }
 
+  // Help and about fills in GitHub's form by its field names, and opens everything beside the page.
+  const form = fs.readFileSync(path.join(__dirname, '..', '.github/ISSUE_TEMPLATE/bug.yml'), 'utf8');
+  const help = fs.readFileSync(path.join(__dirname, '..', 'popup/help.js'), 'utf8');
+
+  for (const field of ['browser', 'report']) assert(form.includes(`id: ${field}\n`) && help.includes(`&${field}=`), `GitHub's form and the report disagree on "${field}"`);
+
+  for (const [link] of html.matchAll(/<a class="row action"[^>]*>/g)) assert(link.includes('target="_blank" rel="noopener"'), `a link would replace the menu: ${link}`);
+
   for (const [name, values] of Object.entries(choiceValues)) {
     for (const value of values) {
       assert(html.split(`name="${name}" value="${value}"`).length === 2, `choice ${name}=${value} is missing or duplicated in the real popup`);

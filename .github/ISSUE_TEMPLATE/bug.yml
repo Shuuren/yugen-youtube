@@ -13,7 +13,7 @@ body:
     id: report
     attributes:
       label: Yūgen's report
-      description: On the YouTube page with the problem, open Yūgen's settings, then Advanced → Copy report. It leaves out the video and your account.
+      description: Filled in when you come from Yūgen's menu, Help and about → Report on GitHub, opened on the YouTube page with the problem. It leaves out the video and your account.
       render: text
   - type: input
     id: browser

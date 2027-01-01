@@ -15,6 +15,7 @@ interface Window {
   introZenPreview?: (page: string) => void;
   introMotionPreview?: (page: string) => void;
   yugenAdvanced?: { say(text: string, undoable?: boolean): void; download(name: string, text: string): void };
+  yugenPageState?: () => Promise<PageReport|null>;
   getPopupSettings?: () => import('../popup/popup.js').PopupSettings;
   replaceSettings?: (values: TransferSettings) => Promise<void>;
   yugenOffers: { counts: string[]; answers(keys: PopupValues[string] | undefined): string[] };
@@ -30,4 +31,23 @@ interface Window {
   showMotionPreview?: (shown: boolean) => void;
   updateZenPreview?: (settings: import('../popup/popup.js').PopupSettings) => void;
   renderPreviewScene: (settings: import('../popup/popup.js').PopupSettings, open: 'playlist' | null) => void;
+}
+
+/** What the page answers to 'yugen:report' (src/content.js). */
+interface PageReport {
+  watchPage: boolean;
+  zen: boolean;
+  fullscreen: boolean;
+  player: string[];
+  viewport: number[];
+  scrolled: number;
+  ended: boolean;
+  stage: number[]|null;
+  picture: number[]|null;
+  extensions: string[];
+  checks: { label: string; found: boolean; required: boolean }[];
+}
+
+interface Navigator {
+  userAgentData?: { brands: { brand: string; version: string }[]; platform: string };
 }
