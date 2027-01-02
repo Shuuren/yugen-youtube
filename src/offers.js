@@ -137,6 +137,7 @@
     }
 
     const displace = place(button.root);
+    window.offerRoom(button.root);
     open = {
       key, button, native,
       remove() {

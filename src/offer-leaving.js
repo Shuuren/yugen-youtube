@@ -138,6 +138,34 @@ window.offerCorner = (root, player) => {
   root.style.right = mirrored ? 'auto' : free;
 };
 
+// The × comes out past the edge of what the button stands at, and there may be less room than it takes: the page would grow
+// wider than the window, with a scrollbar under it. offers.css keeps it within --room. By layout, not by what is on screen:
+// the button may be on its way somewhere.
+/** @type {Window['offerRoom']} */
+window.offerRoom = (root) => {
+  const page = document.documentElement;
+
+  const fit = () => {
+    if (!root.isConnected) {
+      sizes.disconnect();
+
+      return;
+    }
+
+    let edge = root.offsetWidth + (parseFloat(getComputedStyle(root).marginRight) || 0);
+
+    for (let at = /** @type {Element|null} */ (root); at instanceof HTMLElement; at = at.offsetParent) edge += at.offsetLeft;
+    root.style.setProperty('--room', `${Math.max(0, page.clientWidth - edge)}px`);
+  };
+
+  // Another window size, or YouTube's other number of columns.
+  const sizes = new ResizeObserver(fit);
+  sizes.observe(page);
+
+  if (root.parentElement) sizes.observe(root.parentElement);
+  fit();
+};
+
 /** @type {Window['offerLeaves']} */
 window.offerLeaves = function offerLeaves(root, gone, stays = () => false) {
   const side = root.querySelector('.side');

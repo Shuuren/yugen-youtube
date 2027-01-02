@@ -97,7 +97,15 @@
   function show(item, part) {
     const known = shown.get(item.key);
 
-    if (known?.row.isConnected && known.part === part) return;
+    if (known?.row.isConnected && known.part === part) {
+      const place = standsAt(part);
+
+      // A wider or narrower window: YouTube moved the part to its other column.
+      if (known.row.parentElement !== place.parentElement) place.before(known.row);
+
+      return;
+    }
+
     remove(item.key);
 
     const row = document.createElement('div');
@@ -156,6 +164,7 @@
 
     button.root.style.top = `${spot.top}px`;
     button.root.style[spot.side] = `${spot.inset}px`;
+    window.offerRoom(button.root);
 
     /** @type {Shown} */
     const entry = { row, button, part, spot, above: item.above === true, undo() {} };

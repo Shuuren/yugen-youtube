@@ -76,7 +76,7 @@
   /* The time that is left. Over the white, under the words. Close to the button counts as on it. */
   .clock { position: absolute; z-index: -1; inset: 0 auto 0 0; overflow: hidden; border-radius: calc(var(--tall) / 2) 0 0 calc(var(--tall) / 2); pointer-events: none; }
   .clock i { position: absolute; inset: 0; background: #00000026; transform-origin: 0 50%; }
-  &:has(> .clock)::before { content: ""; position: absolute; z-index: -2; inset: -12px -14px; }
+  &:has(> .clock)::before { content: ""; position: absolute; z-index: -2; inset: -12px calc(-1 * min(14px, var(--room, 14px))) -12px -14px; }
 
   .mark { flex: none; width: calc(var(--logo) + var(--icon-in)); }
   .mark[data-shows="eye"] { width: 16px; }
@@ -121,10 +121,11 @@
   .ghosts > .divider { width: 1px; height: 100%; background: #0002; }
 
   /* Kept away until the pointer or the keyboard is on the button. The answers never move: the button ends after them, in
-     line with what is around it, and grows past that. A finger has no hover, so there the × is always out. */
+     line with what is around it, and grows past that, as far as the window has room (offerRoom). A finger has no hover, so
+     there the × is always out. */
   @media (hover: hover) {
     &.tucks { --away: calc(var(--tall) - 2 * var(--in) + 2px); }
-    &.tucks:is([data-face="choose"], [data-face="which"]) { margin-right: calc(-1 * var(--away)); }
+    &.tucks:is([data-face="choose"], [data-face="which"]) { margin-right: calc(-1 * clamp(0px, var(--room, 100vw) - 4px, var(--away))); }
     &.tucks > .shell { clip-path: inset(0 0 0 0 round 0 calc(var(--tall) / 2) calc(var(--tall) / 2) 0); transition: clip-path 200ms cubic-bezier(.23, 1, .32, 1); }
     &.tucks > .close { transition: color 150ms, opacity 160ms cubic-bezier(.23, 1, .32, 1), transform 200ms cubic-bezier(.23, 1, .32, 1); }
     &.tucks[data-face="choose"]:not(:hover, :has(:focus-visible)) {

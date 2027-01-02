@@ -55,6 +55,8 @@ interface Window {
   offerLeaves(root: HTMLElement, gone: () => void, stays?: () => boolean): () => void;
   /** An Extra on or off on this page at once, before it is saved (extras.js). */
   yugenExtra?: (key: string, value: boolean) => void;
+  /** Keeps what comes out past the button's edge inside the window. Ends by itself once the button is gone. */
+  offerRoom(root: HTMLElement): void;
   /** A button on the video: the top bar waits while the pointer heads for it. Returns how to end that. */
   offerUnderBar(root: HTMLElement): () => void;
   /** The pointer no longer heads for such a button (content.js). */

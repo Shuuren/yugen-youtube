@@ -99,6 +99,7 @@ async function harness({ stored = {}, kept = {}, pathname = '/watch', search = '
     offerRegroup: (_root, _still, change) => change(),
     offerUnderBar: () => () => {},
     offerCorner: () => {},
+    offerRoom: (root) => { root.roomy = true; },
     getComputedStyle: () => ({ direction: 'ltr' }),
     ResizeObserver: class { observe() {} disconnect() {} },
     MutationObserver: class { observe() {} disconnect() {} },
@@ -239,6 +240,52 @@ async function main() {
     if (fails) assert(page.context.yugenDecisions.open('hideDescription') && !page.context.yugenDecisions.open('hideComments') && !hide.root.isConnected, 'a failed write kept the answer or lost a newer one');
     else hide.words.gone();
     assert(!part.classes.has('yugen-part-hidden'), 'the description stayed hidden after the row left');
+  }
+
+  // YouTube moves the recommendations to its other column with the window's width: the button goes along.
+  {
+    const page = await harness({ script: 'src/hide-buttons.js' });
+    const part = new Element('related');
+    const columns = [new Element('below'), new Element('secondary')];
+    const before = [];
+    part.up = (selector) => (selector.includes('#related') ? part : null);
+    part.before = (row) => { row.parentElement = part.parentElement; before.push(row); };
+
+    part.parentElement = columns[0];
+    page.listeners.pointerover({ target: part });
+    assert(page.offers[0].root.roomy, 'the button did not look how much room the window has');
+    page.listeners.pointerover({ target: part });
+    assert(before.length === 1, 'the button was put in its place again and again');
+    part.parentElement = columns[1];
+    page.listeners.pointerover({ target: part });
+    assert(before.length === 2 && before[1] === before[0] && before[1].parentElement === columns[1] && page.offers.length === 1, 'the button stayed in the old column');
+  }
+
+  // The page never grows wider than the window for the ×: it keeps to the room there is, and follows the window.
+  {
+    let resized;
+    let ended = false;
+    const html = { clientWidth: 985 };
+    const window = {};
+    const context = { window, document: { documentElement: html, addEventListener() {} }, HTMLElement: Element, Element, getComputedStyle: () => ({ marginRight: '-20px' }), ResizeObserver: class { constructor(fn) { resized = fn; } observe() {} disconnect() { ended = true; } } };
+    vm.runInNewContext(read('src/offer-leaving.js'), context);
+    const root = new Element('offer');
+    const row = new Element('row');
+    const set = {};
+    Object.assign(root, { offsetWidth: 139, offsetLeft: 826, offsetParent: row, parentElement: row });
+    Object.assign(row, { offsetLeft: 24, offsetParent: null });
+    root.style.setProperty = (name, value) => { set[name] = value; };
+
+    Object.defineProperty(root, 'isConnected', { value: true, writable: true });
+    window.offerRoom(root);
+    assert(set['--room'] === '16px', `16 px beside the column, not ${set['--room']}`);
+    html.clientWidth = 960;
+    resized();
+    assert(set['--room'] === '0px' && !ended, 'the room did not follow the window');
+    root.isConnected = false;
+    resized();
+    assert(ended, 'a button that is gone was still measured');
+    assert(/margin-right: calc\(-1 \* clamp\(0px, var\(--room, 100vw\) - 4px, var\(--away\)\)\)/.test(read('src/offers.css')), 'the × may come out further than there is room');
   }
 
   // What an answer hides or brings back is there in the same task, before the
