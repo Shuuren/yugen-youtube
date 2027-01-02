@@ -45,6 +45,8 @@ Go back to where you were watching.
 
 On Windows and Linux, press `Ctrl` instead of `⌘`. Several skips in a row are one undo. The marks on the timeline show where you were: press one to go there.
 
+![After a jump to 3:26, a mark on the timeline shows 1:17 and Undo skip, ⌘Z.](images/guide/undo-skips.webp)
+
 ## Extras
 
 Choose which other distractions to hide.

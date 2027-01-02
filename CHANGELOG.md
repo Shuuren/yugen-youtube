@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0, January 2, 2027
 
 - **Undo skips.** Press ⌘Z (Ctrl+Z on Windows) to go back to where you were watching, and ⌘⇧Z to go forward again. Marks on the timeline show the places you left. ⌘⌫ or the new button in the player clears them.
 - Clicks near a chapter, a timestamp or a mark land exactly on it.
