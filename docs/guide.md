@@ -11,7 +11,7 @@
 
 ## Out of the way
 
-The header stays hidden and easy to reach.
+The top bar stays hidden and easy to reach.
 
 ![The pointer goes to the top of the video and YouTube's header slides in. It leaves again as the pointer moves away.](images/guide/top-bar.webp)
 
@@ -29,7 +29,7 @@ Read as far into the comments as you like.
 
 ## Back to timestamp
 
-Undo a jump to another part of the video.
+Go back after clicking a timestamp.
 
 ![A timestamp in a comment jumps the video to 3:38. A press on Back to 4:10 returns to where it was.](images/guide/back-to-timestamp.webp)
 

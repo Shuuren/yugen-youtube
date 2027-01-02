@@ -14,11 +14,11 @@ Yūgen is a browser extension. Open it from the toolbar to choose how videos sta
 
 ## Refinements
 
-Few details that improve the watching experience.
+A few details that improve the watching experience.
 
-- **Out of the way:** The header stays hidden and easy to reach.
+- **Out of the way:** The top bar stays hidden and easy to reach.
 - **Back to video:** Read as far into the comments as you like.
-- **Back to timestamp:** Undo a jump to another part of the video.
+- **Back to timestamp:** Go back after clicking a timestamp.
 - **Go back after skipping:** Back to the time before skipping.
 - **Extras:** Choose which other distractions to hide.
 
