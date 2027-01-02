@@ -23,8 +23,8 @@
       {
         key: 'homeToSubscriptions',
         group: 'browse',
-        title: 'Open Subscriptions instead of Home',
-        detail: 'From the logo and the Home button'
+        title: 'Redirect Home to Subscriptions',
+        detail: ''
       },
       {
         key: 'hideShorts',
@@ -62,7 +62,7 @@
         key: 'hideMoreFromYouTube',
         group: 'browse',
         title: 'Hide More from YouTube',
-        detail: 'Premium, Studio, Music and Kids',
+        detail: 'Premium, Studio and Music links',
         hide: [
           'ytd-guide-section-renderer:has(a[href="/premium"]):not(:has(a[href="/"]))',
           'ytd-guide-entry-renderer:has(a:is([href="/premium"], [href="/labs"], [href^="https://studio.youtube.com"], [href^="https://music.youtube.com"], [href^="https://www.youtubekids.com"], [href^="https://tv.youtube.com"]))'
@@ -110,7 +110,7 @@
         key: 'hideMixes',
         group: 'watch',
         title: 'Hide Mixes',
-        detail: 'Playlists made by YouTube',
+        detail: 'Auto-generated playlists',
         hide: [
           'ytd-radio-renderer',
           'ytd-compact-radio-renderer',
@@ -144,7 +144,7 @@
         key: 'hideInfoCards',
         group: 'player',
         title: 'Hide info cards',
-        detail: 'Links that slide in during a video',
+        detail: 'Links at the top right of the video',
         hide: ['#movie_player .ytp-cards-button', '#movie_player .ytp-cards-teaser'],
         probe: '#movie_player'
       },

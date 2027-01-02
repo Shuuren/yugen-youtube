@@ -68,7 +68,7 @@ Open Yūgen from the browser's toolbar.
 - **Load videos in theater**: videos don't resize when they open. It also turns on theater mode in YouTube itself, which resets when you close the browser.
 - **Yūgen mode key**: use `T` instead, and `Shift+T` for YouTube's theater mode.
 - **Queue and playlists**: show them beside the video, under it, or not at all.
-- **Hide top bar** and **Reveal top bar**: turn off **Hide top bar** to always show it. Turn off **Reveal top bar** to show it only when you press `/` to search.
+- **Hide top bar** and **Show top bar on hover or scroll**: turn off **Hide top bar** to always show it. Turn off **Show top bar on hover or scroll** to show it only when you press `/` to search.
 - **Go back after skipping**: a mark on the timeline shows the time before you skipped. Click it to go back.
 - **Back to timestamp**: show the button on the video, next to the timestamp you clicked, or both.
 - **Hide in Yūgen mode**: recommendations, and live chat when a video starts. A chat you reopen stays open.

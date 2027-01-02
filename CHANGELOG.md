@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Clearer names and descriptions for five settings.
+
 ## 1.2.1, January 2, 2027
 
 - **Undo skips** is now called **Go back after skipping**.
