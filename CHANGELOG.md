@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Clearer names and descriptions for five settings.
+- Clearer names and descriptions for six settings.
 
 ## 1.2.1, January 2, 2027
 

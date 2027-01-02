@@ -123,7 +123,7 @@
         key: 'hideMerch',
         group: 'watch',
         title: 'Hide shopping and donations',
-        detail: 'Merch, tickets and fundraisers',
+        detail: 'Products below the description',
         hide: [
           'ytd-merch-shelf-renderer',
           'ytd-ticket-shelf-renderer',
