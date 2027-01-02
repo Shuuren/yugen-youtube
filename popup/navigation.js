@@ -128,9 +128,7 @@ document.addEventListener('keydown', (event) => {
 
 const SHORTCUT_LABELS = { t: 'T', 'shift-t': 'Shift+T' };
 
-const PLAYLIST_LABELS = { card: 'In player', page: 'On page', hidden: 'Hidden' };
-
-const RETURN_LABELS = { video: 'On video', inline: 'Inline', both: 'Both' };
+const PLAYLIST_LABELS = { card: 'Beside the video', page: 'Under the video', hidden: 'Hidden' };
 
 /** @param {string} id @param {string} text */
 function setText(id, text) {
@@ -169,10 +167,10 @@ function updateSettingsSummary(settings) {
 
   if (startupHelp) startupHelp.hidden = settings.autoZen;
   setKeyed('topbar-summary', !settings.hideHeader ? 'Always shown' : settings.revealHeaderOnHover ? 'Shows on hover or scroll' : 'Press [[/]] for Search');
-  setText('playlist-value', PLAYLIST_LABELS[settings.playlistLocation] || 'In player');
+  setText('playlist-value', PLAYLIST_LABELS[settings.playlistLocation] || 'Beside the video');
   setText('shortcut-value', key);
-  const refinements = [settings.videoReturnEnabled && 'Back to video', settings.timeReturnEnabled && 'Back to timestamp', settings.skipUndoEnabled && 'Undo skips'].filter(Boolean);
-  setText('refinements-summary', refinements.length === 3 ? 'Back to video, timestamps and skips' : refinements.length ? refinements.join(', ') : 'All off');
+  const refinements = [settings.videoReturnEnabled && 'Back to video', settings.timeReturnEnabled && 'Back to timestamp', settings.skipUndoEnabled && 'Go back after skipping'].filter(Boolean);
+  setText('refinements-summary', refinements.length === 3 ? 'Back to video, timestamp and more' : refinements.length ? refinements.join(', ') : 'All off');
 
   const parts = [settings.animateModes && 'mode changes', settings.animatePanels && 'panels', settings.animateTopBar && 'top bar',
     settings.animateReturns && 'return buttons'].filter(Boolean);
@@ -181,7 +179,7 @@ function updateSettingsSummary(settings) {
   setText('motion-help', !settings.animations ? 'Off' : parts.length === 4 ? 'Modes, panels and buttons' : parts.length ? 'Only ' + partList : 'None');
   const extrasOn = (globalThis.YUGEN_EXTRAS?.items || []).filter((item) => /** @type {Record<string, unknown>} */ (settings)[item.key] === true).length;
   setText('extras-value', extrasOn ? `${extrasOn} on` : 'Shorts, comments, autoplay and more');
-  setText('timestamp-value', settings.timeReturnEnabled ? RETURN_LABELS[settings.timeReturn] || 'On video' : 'Off');
+  setText('timestamp-value', settings.timeReturnEnabled ? 'After you click a timestamp' : 'Off');
 
   for (const mirror of document.querySelectorAll('input[data-mirror]')) {
     if (!(mirror instanceof HTMLInputElement)) continue;
@@ -213,7 +211,7 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 function showReduceMotion() {
   setText('motion-master-help', reduceMotion.matches
     ? 'Paused by system Reduce Motion setting'
-    : 'All of Yūgen’s motion');
+    : 'All of Yūgen’s animations');
   document.getElementById('motion-parts')?.classList.toggle('overridden', reduceMotion.matches);
 }
 

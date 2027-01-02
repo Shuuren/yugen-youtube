@@ -45,8 +45,8 @@
             </div>
             <div class="card">
               <label class="row">
-                <span class="text"><strong>Load videos in theater<button type="button" class="info-mark" aria-label="About Load videos in theater" aria-expanded="false" aria-controls="theater-load-info"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7"/><path d="M8 7.2v4M8 4.7v.1"/></svg></button></strong><small>Stops the page from jumping</small></span>
-                <span class="info-bubble" id="theater-load-info" role="tooltip" hidden>Uses YouTube's own theater setting until you close the browser.</span>
+                <span class="text"><strong>Load videos in theater<button type="button" class="info-mark" aria-label="About Load videos in theater" aria-expanded="false" aria-controls="theater-load-info"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7"/><path d="M8 7.2v4M8 4.7v.1"/></svg></button></strong><small>No resizing when a video opens</small></span>
+                <span class="info-bubble" id="theater-load-info" role="tooltip" hidden>Also turns on theater mode in YouTube itself. It resets when you close the browser.</span>
                 <input type="checkbox" id="theaterOnLoad" role="switch">
               </label>
             </div>
@@ -94,7 +94,7 @@
           </fieldset>
           <fieldset class="group">
             <legend>
-              Controls and motion
+              Controls and animations
             </legend>
             <div class="card">
             <button type="button" class="row nav" data-open="shortcut">
@@ -127,7 +127,7 @@
           <div class="card">
             <button type="button" class="row nav" data-open="advanced">
               <span class="ico" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 5h6M12 5h1M3 11h1M7 11h6"/><circle cx="10.5" cy="5" r="1.5"/><circle cx="5.5" cy="11" r="1.5"/></svg></span>
-              <span class="text"><strong>Advanced</strong><small>Export, import and reset</small></span>
+              <span class="text"><strong>Advanced</strong><small>Export, import or reset settings</small></span>
               <svg class="chev" viewBox="0 0 7 12" aria-hidden="true"><path d="M1 1l5 5-5 5"/></svg>
             </button>
           </div>
@@ -208,7 +208,7 @@
             <div class="extras-groups" id="extras-list">
               <div class="card">
                 <label class="row">
-                  <span class="text"><strong>Ask while I browse</strong><small>Hide or keep things where you see them</small></span>
+                  <span class="text"><strong>Ask while I browse</strong><small>Shows buttons like Hide and Keep</small></span>
                   <input type="checkbox" id="extrasOffers" role="switch">
                 </label>
                 <button type="button" class="row action" id="offers-again" hidden>
@@ -229,7 +229,7 @@
                 </button>
                 <button type="button" class="row action" id="import-settings">
                   <span class="ico" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 10.5v-8M4.5 6 8 2.5 11.5 6M3 13.5h10"/></svg></span>
-                  <span class="text"><strong>Import settings</strong><small id="import-hint">Opens in a new tab</small></span>
+                  <span class="text"><strong>Import settings</strong><small id="import-hint">From a file you exported</small></span>
                 </button>
               </div>
               <input type="file" id="import-file" accept=".json,application/json" aria-label="Settings file" hidden>
@@ -258,7 +258,7 @@
               </legend>
               <div class="card page-health">
                 <div class="row static">
-                  <span class="text"><strong>Page health</strong><small id="diagnostics-state">Checking current tab…</small></span>
+                  <span class="text"><strong>Check this page</strong><small id="diagnostics-state">Checking current tab…</small></span>
                   <button type="button" class="icon-button" id="check-again" aria-label="Check again"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3"/></svg></button>
                 </div>
                 <ul class="checks" id="page-checks" hidden></ul>
@@ -344,11 +344,11 @@
               </legend>
               <div class="card list">
                 <label class="row option">
-                  <span class="text"><strong>In player</strong><small>Opens beside the video</small></span>
+                  <span class="text"><strong>Beside the video</strong><small>Opens from a button in the player</small></span>
                   <input type="radio" name="playlistLocation" value="card">
                 </label>
                 <label class="row option">
-                  <span class="text"><strong>On page</strong><small>Under the video</small></span>
+                  <span class="text"><strong>Under the video</strong><small>Scroll down to see it</small></span>
                   <input type="radio" name="playlistLocation" value="page">
                 </label>
                 <label class="row option">
@@ -379,7 +379,7 @@
           <div class="page" data-page="motion" data-title="Animations" data-preview="layout" hidden>
             <div class="card">
               <label class="row" data-demo-part="all">
-                <span class="text"><strong>Animations</strong><small id="motion-master-help">All of Yūgen’s motion</small></span>
+                <span class="text"><strong>Animations</strong><small id="motion-master-help">All of Yūgen’s animations</small></span>
                 <input type="checkbox" data-mirror="animations" role="switch">
               </label>
             </div>
@@ -425,8 +425,8 @@
               </div>
               <label class="row">
                 <span class="ico" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M5.5 3 2.5 6l3 3M2.5 6h6.5a4 4 0 0 1 0 8H6"/></svg></span>
-                <span class="text"><strong>Undo skips</strong><small>Marks on the timeline</small></span>
-                <input type="checkbox" id="skipUndoEnabled" role="switch" aria-label="Undo skips">
+                <span class="text"><strong>Go back after skipping</strong><small>Back to the time before skipping</small></span>
+                <input type="checkbox" id="skipUndoEnabled" role="switch" aria-label="Go back after skipping">
               </label>
             </div>
           </div>
@@ -441,7 +441,7 @@
           <div class="page" data-page="timestamp" data-parent="refinements" data-title="Back to timestamp" data-preview="motion" hidden>
             <div class="card">
               <label class="row">
-                <span class="text"><strong>Back to timestamp</strong><small>Undo a jump to another part of the video</small></span>
+                <span class="text"><strong>Back to timestamp</strong><small>Go back after clicking a timestamp</small></span>
                 <input type="checkbox" data-mirror="timeReturnEnabled" role="switch">
               </label>
             </div>
@@ -451,11 +451,11 @@
               </legend>
               <div class="card list">
                 <label class="row option">
-                  <span class="text"><strong>On video</strong><small>Above the timeline</small></span>
+                  <span class="text"><strong>On the video</strong><small>Above the timeline</small></span>
                   <input type="radio" name="timeReturn" value="video">
                 </label>
                 <label class="row option">
-                  <span class="text"><strong>Inline</strong><small>Beside the timestamp you pressed</small></span>
+                  <span class="text"><strong>Next to the timestamp</strong><small>In the comment or description</small></span>
                   <input type="radio" name="timeReturn" value="inline">
                 </label>
                 <label class="row option">

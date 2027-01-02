@@ -36,9 +36,9 @@
     useT: { ask: `Use ${T} for Yūgen?`, done: `${T} turns on Yūgen`, kept: `Yūgen stays on ${SHIFT_T}`, about: 'the T key', change: { zenShortcut: 't' } },
     keepTopBar: { ask: 'Keep the top bar?', done: 'Top bar stays', kept: 'Point at the top to show it', about: 'the top bar', change: { hideHeader: false } },
     keepLiveChat: { ask: 'Keep live chat open?', done: 'Live chat stays open', kept: 'Live chat closes on start', about: 'live chat', change: { hideLiveChat: false } },
-    closeLiveChat: { ask: 'Always close live chat?', done: 'Live chat stays closed', kept: 'Live chat stays open', about: 'live chat in theater', change: { closeChatInTheater: true } },
-    keepVideoReturn: { ask: 'Keep Back to video?', done: 'Back to video stays', kept: 'Back to video is off', about: 'Back to video', otherwise: { videoReturnEnabled: false } },
-    keepTimeReturn: { ask: 'Keep Back to timestamp?', done: 'Back to timestamp stays', kept: 'Back to timestamp is off', about: 'Back to timestamp', otherwise: { timeReturnEnabled: false } }
+    closeLiveChat: { ask: 'Close chat in theater mode?', done: 'Live chat closes in theater', kept: 'Live chat stays open', about: 'live chat in theater', change: { closeChatInTheater: true } },
+    keepVideoReturn: { ask: 'Keep the Back to video button?', done: 'Back to video stays', kept: 'Back to video is off', about: 'Back to video', otherwise: { videoReturnEnabled: false } },
+    keepTimeReturn: { ask: 'Keep the Back to timestamp button?', done: 'Back to timestamp stays', kept: 'Back to timestamp is off', about: 'Back to timestamp', otherwise: { timeReturnEnabled: false } }
   };
 
   let hints = 0;

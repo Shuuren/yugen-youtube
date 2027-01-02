@@ -101,7 +101,7 @@
         key: 'hideRelated',
         group: 'watch',
         title: 'Hide recommendations',
-        detail: 'Videos beside the player',
+        detail: 'Beside the video in all modes',
         hide: ['ytd-watch-flexy #related', 'ytd-watch-flexy ytd-watch-next-secondary-results-renderer'],
         probe: 'ytd-watch-flexy'
       },

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1, January 2, 2027
+
+- **Undo skips** is now called **Go back after skipping**.
+- Clearer words in the menu and in the questions on YouTube.
+
 ## 1.2.0, January 2, 2027
 
 - **Undo skips.** Press ⌘Z (Ctrl+Z on Windows) to go back to where you were watching, and ⌘⇧Z to go forward again. Marks on the timeline show the places you left. ⌘⌫ or the new button in the player clears them.

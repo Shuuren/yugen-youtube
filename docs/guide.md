@@ -6,8 +6,8 @@
 | --- | --- |
 | <img src="images/guide/key-shift-t.png" height="76" alt="Shift + T"> | Yūgen mode |
 | <img src="images/guide/key-t.png" height="76" alt="T"> | Theater mode |
-| <img src="images/guide/key-esc.png" height="76" alt="Esc"> | Back the way you came |
-| <img src="images/guide/key-slash.png" height="76" alt="/"> | Search, even with the header hidden |
+| <img src="images/guide/key-esc.png" height="76" alt="Esc"> | Leave Yūgen mode or theater mode |
+| <img src="images/guide/key-slash.png" height="76" alt="/"> | Search, even with the top bar hidden |
 
 ## Out of the way
 
@@ -33,19 +33,19 @@ Undo a jump to another part of the video.
 
 ![A timestamp in a comment jumps the video to 3:38. A press on Back to 4:10 returns to where it was.](images/guide/back-to-timestamp.webp)
 
-## Undo skips
+## Go back after skipping
 
-Go back to where you were watching.
+Back to the time before skipping.
 
 | Press | For |
 | --- | --- |
-| `⌘Z` | Undo a skip |
-| `⌘⇧Z` | Skip forward again |
+| `⌘Z` | Go back |
+| `⌘⇧Z` | Go forward again |
 | `⌘⌫` | Clear the timestamps |
 
-On Windows and Linux, press `Ctrl` instead of `⌘`. Several skips in a row are one undo. The marks on the timeline show where you were: press one to go there.
+On Windows and Linux, press `Ctrl` instead of `⌘`. Several skips in a row count as one. You can also click the mark on the timeline.
 
-![After a jump to 3:26, a mark on the timeline shows 1:17 and Undo skip, ⌘Z.](images/guide/undo-skips.webp)
+![After a jump to 3:26, a mark on the timeline shows 1:17 and Go back, ⌘Z.](images/guide/go-back-after-skipping.webp)
 
 ## Extras
 
@@ -53,7 +53,7 @@ Choose which other distractions to hide.
 
 ![Shorts, notifications, the Home feed, Mixes and comments leave YouTube one by one.](images/guide/extras.webp)
 
-Yūgen also asks as you browse. Point at the comments and choose **Hide** or **Keep**. Press **×** to stop a question, or all of them. **Ask while I browse** in Extras turns them on again.
+Yūgen also asks as you browse. Point at the comments and choose **Hide** or **Keep**. Press **×** to stop one question, or all of them. In Extras, **Ask again** brings back the ones you stopped or answered, and **Ask while I browse** turns all of them on or off.
 
 ## Settings
 
@@ -64,13 +64,13 @@ Open Yūgen from the browser's toolbar.
 <details>
 <summary>What each setting does</summary>
 
-- **Start automatically on every video** and **Start in**: open videos in Yūgen mode or theater mode, or leave them as YouTube opens them.
-- **Load videos in theater**: videos open in theater without the page jumping. It uses YouTube's own theater setting until you close the browser.
+- **The switch beside Yūgen** and **Start in**: open videos in Yūgen mode or theater mode. With the switch off, videos open as they do on YouTube.
+- **Load videos in theater**: videos don't resize when they open. It also turns on theater mode in YouTube itself, which resets when you close the browser.
 - **Yūgen mode key**: use `T` instead, and `Shift+T` for YouTube's theater mode.
-- **Queue and playlists**: open them in the player, leave them on the page, or hide them.
-- **Hide top bar** and **Reveal top bar**: turn the first off to keep the header in view. With only the second off, press `/` to search.
-- **Undo skips**: marks on the timeline, and the keys above.
-- **Back to timestamp**: show it on the video, beside the timestamp you pressed, or both.
+- **Queue and playlists**: show them beside the video, under it, or not at all.
+- **Hide top bar** and **Reveal top bar**: turn off **Hide top bar** to always show it. Turn off **Reveal top bar** to show it only when you press `/` to search.
+- **Go back after skipping**: a mark on the timeline shows the time before you skipped. Click it to go back.
+- **Back to timestamp**: show the button on the video, next to the timestamp you clicked, or both.
 - **Hide in Yūgen mode**: recommendations, and live chat when a video starts. A chat you reopen stays open.
 - **Animations**: turn all of them off, or only some. They follow your system's Reduce Motion setting.
 - **Advanced**: export, import or reset your settings, and copy a report for a [bug you found](../../../issues/new/choose).

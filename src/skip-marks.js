@@ -193,7 +193,7 @@ window.createSkipMarks = function createSkipMarks(hands) {
 
   /** Only the next one to go back to is what the key goes to. @param {SkipMark|null} mark */
   function tellMark(mark) {
-    if (mark?.next && mark.button.face === 'choose') tell(mark.button.root, 'Undo skip', key.undo, 6, AWAY);
+    if (mark?.next && mark.button.face === 'choose') tell(mark.button.root, 'Go back', key.undo, 6, AWAY);
     else tell(null);
   }
 
