@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.2.2, January 2, 2027
 
-- Clearer names and descriptions for six settings.
+- Clearer names and descriptions for six settings. **Reveal top bar** is now **Show top bar on hover or scroll**, and **Open Subscriptions instead of Home** is **Redirect Home to Subscriptions**.
 
 ## 1.2.1, January 2, 2027
 

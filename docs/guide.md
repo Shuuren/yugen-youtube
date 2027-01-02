@@ -13,7 +13,7 @@
 
 The top bar stays hidden and easy to reach.
 
-![The pointer goes to the top of the video and YouTube's header slides in. It leaves again as the pointer moves away.](images/guide/top-bar.webp)
+![The pointer goes to the top of the video and YouTube's top bar slides in. It leaves again as the pointer moves away.](images/guide/top-bar.webp)
 
 ## Beside the video
 

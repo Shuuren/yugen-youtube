@@ -34,8 +34,8 @@ For automated tests, Chromium and Chrome for Testing still accept `--load-extens
 
 - `Shift+T`: Yūgen mode
 - `T`: theater mode, as on YouTube. They can be swapped in the settings
-- `Esc`: back the way you came
-- `/`: search, even with the header hidden
+- `Esc`: leave Yūgen mode or theater mode
+- `/`: search, even with the top bar hidden
 
 Open Yūgen from the browser's toolbar to choose how videos start and which other distractions to hide.
 

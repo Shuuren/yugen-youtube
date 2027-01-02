@@ -12,7 +12,7 @@
   // part, where it covers nothing, and nothing has to close up after it.
   const PARTS = [
     { key: 'hideDescription', part: 'ytd-watch-metadata #description', head: '', beside: '', name: 'Description', done: 'Description is hidden', kept: 'Description stays' },
-    { key: 'hideMerch', part: 'ytd-merch-shelf-renderer', head: '', beside: 'ytd-menu-renderer', name: 'Shopping', done: 'Shopping is hidden', kept: 'Shopping stays' },
+    { key: 'hideMerch', part: 'ytd-merch-shelf-renderer', head: '', beside: 'ytd-menu-renderer', name: 'Shopping', done: 'Shopping and donations are hidden', kept: 'Shopping and donations stay' },
     { key: 'hideComments', part: 'ytd-watch-flexy ytd-comments#comments', head: 'ytd-comments-header-renderer', beside: '', name: 'Comments', done: 'Comments are hidden', kept: 'Comments stay' },
     { key: 'hideRelated', part: 'ytd-watch-flexy #related', head: '', beside: '', above: true, name: 'Recommendations', done: 'Recommendations are hidden', kept: 'Recommendations stay' }
   ];

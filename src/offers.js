@@ -14,7 +14,7 @@
     hideEndScreen: { ask: 'Always hide end screens?', done: 'End screens are hidden', kept: 'End screens stay', about: 'end screens' },
     disableAutoplay: { ask: 'Turn off autoplay?', done: 'Autoplay is off', kept: 'Autoplay stays on', about: 'autoplay' },
     hideShorts: { ask: 'Hide all Shorts?', done: 'Shorts are hidden', kept: 'Shorts stay', about: 'Shorts' },
-    hideMerch: { ask: 'Hide shopping and donations?', done: 'Shopping is hidden', kept: 'Shopping stays', about: 'shopping' },
+    hideMerch: { ask: 'Hide shopping and donations?', done: 'Shopping and donations are hidden', kept: 'Shopping and donations stay', about: 'shopping' },
     hideInfoCards: { ask: 'Hide all info cards?', done: 'Info cards are hidden', kept: 'Info cards stay', about: 'info cards' },
     hideMixes: { ask: 'Hide all Mixes?', done: 'Mixes are hidden', kept: 'Mixes stay', about: 'Mixes' }
   };
